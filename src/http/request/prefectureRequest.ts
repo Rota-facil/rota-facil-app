@@ -1,17 +1,20 @@
 import type { PrefectureResponseDTO } from "../dto/prefectureDTO";
 import { httpClient } from "../httpClient/httpClient";
 
+/**
+ * Service responsável por gerenciar as requisições das prefeituras.
+ */
 const PrefectureRequest = {
   async getPrefectures(): Promise<PrefectureResponseDTO[]> {
-    return httpClient.get<PrefectureResponseDTO[]>("/auth/prefectures");
+    return httpClient.get<PrefectureResponseDTO[]>("/prefectures");
   },
 
   async getPrefecture(prefectureId: string): Promise<PrefectureResponseDTO> {
-    return httpClient.get<PrefectureResponseDTO>(`/auth/prefectures/${prefectureId}`);
+    return httpClient.get<PrefectureResponseDTO>(`/prefectures/${prefectureId}`);
   },
 
   async changeUserPrefecture(accessToken: string, prefectureId: string): Promise<void> {
-    return httpClient.patch<void>(`/auth/user/prefecture/${prefectureId}/change`, undefined, {
+    return httpClient.patch<void>(`/users/prefecture/${prefectureId}/change`, undefined, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

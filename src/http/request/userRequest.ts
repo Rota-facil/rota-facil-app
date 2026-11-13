@@ -7,19 +7,19 @@ import { httpClient } from "../httpClient/httpClient";
  */
 export const UserRequest = {
   async me(accessToken: string): Promise<UserDTO> {
-    return httpClient.get<UserDTO>("/auth/me", {
+    return httpClient.get<UserDTO>("/users/me", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },
 
   async update(accessToken: string, payload: UpdateAccountRequestDTO): Promise<UserDTO> {
-    return httpClient.put<UserDTO>("/auth/update", payload, {
+    return httpClient.put<UserDTO>("/users/update", payload, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },
 
   async deleteAccount(accessToken: string): Promise<void> {
-    return httpClient.patch<void>("/auth/deactivate", undefined, {
+    return httpClient.patch<void>("/users/deactivate", undefined, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

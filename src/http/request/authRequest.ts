@@ -12,7 +12,7 @@ import { httpClient } from "../httpClient/httpClient";
  */
 export const AuthRequest = {
   async login(credentials: LoginDTO): Promise<LoginResponseDTO> {
-    return httpClient.post<LoginResponseDTO>("/auth/user/login", credentials);
+    return httpClient.post<LoginResponseDTO>("/auth/login", credentials);
   },
 
   async register(credentials: CreateUserDTO): Promise<CreateUserResponseDTO> {

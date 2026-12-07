@@ -21,3 +21,21 @@ describe("AuthRequest.logout", () => {
     deleteRequest.mockRestore();
   });
 });
+
+describe("AuthRequest.completeGoogleRegistration", () => {
+  it("envia o payload e codifica o pendingToken no endpoint alinhado", async () => {
+    const postRequest = jest
+      .spyOn(httpClient, "post")
+      .mockResolvedValue({ accessToken: "access-token" });
+    const payload = { cpf: "12345678901", prefectureId: "prefecture-1" };
+
+    await AuthRequest.completeGoogleRegistration("pending token/1", payload);
+
+    expect(postRequest).toHaveBeenCalledWith(
+      "/auth/complete/google?pendingToken=pending%20token%2F1",
+      payload,
+    );
+
+    postRequest.mockRestore();
+  });
+});

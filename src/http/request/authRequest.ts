@@ -28,7 +28,7 @@ export const AuthRequest = {
     payload: CompleteGoogleRegistrationRequestDTO,
   ): Promise<LoginResponseDTO> {
     return httpClient.post<LoginResponseDTO>(
-      `/auth/google/complete-registration?pendingToken=${encodeURIComponent(pendingToken)}`,
+      `/auth/complete/google?pendingToken=${encodeURIComponent(pendingToken)}`,
       payload,
     );
   },

@@ -1,56 +1,56 @@
-import { describe, expect, it } from "@jest/globals";
-import { httpClient } from "@/http/httpClient/httpClient";
+import { describe, expect, it } from "bun:test";
 import { AuthRequest } from "@/http/request/authRequest";
+import { stubHttpClientMethod } from "./http-client-double";
 
-describe("AuthRequest.logout", () => {
+describe("Logout autenticado", () => {
   it("envia DELETE com Bearer e sem corpo", async () => {
     const accessToken = "token-de-teste";
-    const deleteRequest = jest.spyOn(httpClient, "delete").mockResolvedValue(undefined);
+    const deleteRequest = stubHttpClientMethod("delete", () => Promise.resolve(undefined));
 
     await AuthRequest.logout(accessToken);
 
-    expect(deleteRequest).toHaveBeenCalledWith("/auth/logout", {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    expect(deleteRequest).not.toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-    );
+    expect(deleteRequest.calls).toContainEqual([
+      "/auth/logout",
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    ]);
 
-    deleteRequest.mockRestore();
+    deleteRequest.restore();
   });
 
   it("propaga a falha do cliente HTTP", async () => {
     const error = new Error("falha de rede");
-    const deleteRequest = jest.spyOn(httpClient, "delete").mockRejectedValue(error);
+    const deleteRequest = stubHttpClientMethod("delete", () => Promise.reject(error));
 
     await expect(AuthRequest.logout("token-de-teste")).rejects.toBe(error);
 
-    deleteRequest.mockRestore();
+    deleteRequest.restore();
   });
 });
 
-describe("AuthRequest.completeGoogleRegistration", () => {
+describe("Conclusão do cadastro Google", () => {
   it("envia o payload e codifica o pendingToken no endpoint alinhado", async () => {
-    const postRequest = jest
-      .spyOn(httpClient, "post")
-      .mockResolvedValue({ accessToken: "access-token" });
+    const postRequest = stubHttpClientMethod("post", () =>
+      Promise.resolve({
+        accessToken: "access-token",
+      }),
+    );
     const payload = { cpf: "12345678901", prefectureId: "prefecture-1" };
 
     await AuthRequest.completeGoogleRegistration("pending token/1", payload);
 
-    expect(postRequest).toHaveBeenCalledWith(
+    expect(postRequest.calls).toContainEqual([
       "/auth/complete/google?pendingToken=pending%20token%2F1",
       payload,
-    );
+    ]);
 
-    postRequest.mockRestore();
+    postRequest.restore();
   });
 
   it("propaga a falha ao concluir o cadastro", async () => {
     const error = new Error("cadastro inválido");
-    const postRequest = jest.spyOn(httpClient, "post").mockRejectedValue(error);
+    const postRequest = stubHttpClientMethod("post", () => Promise.reject(error));
 
     await expect(
       AuthRequest.completeGoogleRegistration("pending-token", {
@@ -59,6 +59,6 @@ describe("AuthRequest.completeGoogleRegistration", () => {
       }),
     ).rejects.toBe(error);
 
-    postRequest.mockRestore();
+    postRequest.restore();
   });
 });

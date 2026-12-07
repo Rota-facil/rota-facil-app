@@ -1,8 +1,8 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it } from "bun:test";
 import { busMapper } from "@/core/mappers/busMapper";
 import type { BusResponseDTO } from "@/http/dto/busDTO";
 
-describe("busMapper", () => {
+describe("Conversão de veículo para o modelo da aplicação", () => {
   it("converte a resposta de veículo para a entidade usada pela UI", () => {
     const dto: BusResponseDTO = {
       id: "vehicle-1",

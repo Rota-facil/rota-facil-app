@@ -1,7 +1,7 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it } from "bun:test";
 import { evaluationMapper } from "@/core/mappers/evaluationMapper";
 
-describe("evaluationMapper", () => {
+describe("Conversão de avaliações da API para o domínio", () => {
   it("preserva os campos da resposta de avaliação na entidade", () => {
     const response = {
       senderEmail: "sender@example.com",

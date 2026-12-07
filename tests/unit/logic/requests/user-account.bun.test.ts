@@ -1,37 +1,35 @@
-import { describe, expect, it } from "@jest/globals";
-import { httpClient } from "@/http/httpClient/httpClient";
+import { describe, expect, it } from "bun:test";
 import { UserRequest } from "@/http/request/userRequest";
+import { stubHttpClientMethod } from "./http-client-double";
 
-describe("UserRequest.deleteAccount", () => {
+describe("Desativação autenticada da conta", () => {
   it("envia DELETE para desativação com Bearer e sem corpo", async () => {
     const accessToken = "token-de-teste";
-    const deleteRequest = jest.spyOn(httpClient, "delete").mockResolvedValue(undefined);
+    const deleteRequest = stubHttpClientMethod("delete", () => Promise.resolve(undefined));
 
     await UserRequest.deleteAccount(accessToken);
 
-    expect(deleteRequest).toHaveBeenCalledWith("/auth/deactivate", {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    expect(deleteRequest).not.toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-    );
+    expect(deleteRequest.calls).toContainEqual([
+      "/auth/deactivate",
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    ]);
 
-    deleteRequest.mockRestore();
+    deleteRequest.restore();
   });
 
   it("propaga a falha do cliente HTTP", async () => {
     const error = new Error("conta não pode ser desativada");
-    const deleteRequest = jest.spyOn(httpClient, "delete").mockRejectedValue(error);
+    const deleteRequest = stubHttpClientMethod("delete", () => Promise.reject(error));
 
     await expect(UserRequest.deleteAccount("token-de-teste")).rejects.toBe(error);
 
-    deleteRequest.mockRestore();
+    deleteRequest.restore();
   });
 });
 
-describe("UserRequest.evaluateUser", () => {
+describe("Envio de avaliações de usuários", () => {
   it("envia a avaliação completa para /feedbacks", async () => {
     const accessToken = "token-de-teste";
     const payload = {
@@ -46,15 +44,19 @@ describe("UserRequest.evaluateUser", () => {
       feedback: payload.feedback,
       createdAt: "2026-12-07T10:00:00Z",
     };
-    const postRequest = jest.spyOn(httpClient, "post").mockResolvedValue(response);
+    const postRequest = stubHttpClientMethod("post", () => Promise.resolve(response));
 
     await expect(UserRequest.evaluateUser(accessToken, payload)).resolves.toEqual(response);
 
-    expect(postRequest).toHaveBeenCalledWith("/feedbacks", payload, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    expect(postRequest.calls).toContainEqual([
+      "/feedbacks",
+      payload,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    ]);
 
-    postRequest.mockRestore();
+    postRequest.restore();
   });
 
   it.each([
@@ -64,11 +66,11 @@ describe("UserRequest.evaluateUser", () => {
     ["nota maior que cinco", { receiverId: "user-2", feedback: "texto", note: 6 }],
     ["texto longo", { receiverId: "user-2", feedback: "a".repeat(601), note: 5 }],
   ])("rejeita %s antes de chamar a API", async (_description, payload) => {
-    const postRequest = jest.spyOn(httpClient, "post");
+    const postRequest = stubHttpClientMethod("post", () => Promise.resolve(undefined));
 
     await expect(UserRequest.evaluateUser("token-de-teste", payload)).rejects.toThrow();
-    expect(postRequest).not.toHaveBeenCalled();
+    expect(postRequest.calls).toHaveLength(0);
 
-    postRequest.mockRestore();
+    postRequest.restore();
   });
 });

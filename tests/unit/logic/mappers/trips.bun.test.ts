@@ -1,8 +1,8 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it } from "bun:test";
 import { tripMapper } from "@/core/mappers/tripMapper";
 import type { TripPresenceDTO } from "@/http/dto/tripDTO";
 
-describe("tripMapper", () => {
+describe("Conversão de viagens e participações para o domínio", () => {
   it("converte student da participação para user de domínio", () => {
     const participation = {
       id: "participation-1",

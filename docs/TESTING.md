@@ -6,6 +6,22 @@ Essa divisão começa pela identificação do comportamento que está sendo test
 
 ## Arquitetura dos testes
 
+Além da separação entre lógica e UI, os arquivos são organizados por nível de validação:
+
+```txt
+tests/
+ ├── unit/
+ │    ├── logic/
+ │    └── presentation/
+ ├── integration/
+ │    └── presentation/
+ └── e2e/
+```
+
+Essa estrutura deve ser aplicada também aos novos módulos. Testes unitários não devem depender de
+outros módulos da aplicação; testes de integração podem combinar camadas e infraestrutura como
+MSW; testes E2E devem representar fluxos completos executados contra a aplicação.
+
 Os testes de lógica são executados pelo runner nativo do Bun e utilizam arquivos com o sufixo `.bun.test.ts`. Esse fluxo é destinado a funções puras, mapeadores, validadores, regras de negócio e serviços que possam ser exercitados sem montar uma árvore React. O Bun também pode executar testes de requisições baseadas em `fetch`, permitindo que o MSW simule o backend sem exigir a inicialização do ambiente React Native.
 
 Os testes de UI e de hooks são executados pelo Jest com o preset `jest-expo`. Esse fluxo utiliza Babel, o renderer do React Native e o React Native Testing Library para reproduzir o ambiente necessário à renderização de componentes e hooks. Os arquivos desse grupo utilizam o sufixo `.jest.ts` ou `.jest.tsx`, e o `jest.config.ts` limita a coleta a esses padrões para impedir que o Bun tente interpretar módulos nativos do React Native.

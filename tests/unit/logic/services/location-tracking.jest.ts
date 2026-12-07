@@ -25,7 +25,7 @@ import { LocationTrackingService } from "@/core/service/locationTrackingService"
 const getPermissionState = jest.mocked(LocationPermissionService.getPermissionState);
 const getCurrentPositionAsync = jest.mocked(Location.getCurrentPositionAsync);
 
-describe("LocationTrackingService.getCurrentLocation", () => {
+describe("Obtenção da localização atual para operações de viagem", () => {
   it("retorna coordenadas válidas quando a permissão e os serviços estão disponíveis", async () => {
     getPermissionState.mockResolvedValue({
       background: "granted",

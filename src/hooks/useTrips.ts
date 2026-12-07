@@ -7,6 +7,7 @@ import type {
   TripPageEntity,
   TripUserEntity,
 } from "@/core/entity/tripEntity";
+import { LocationTrackingService } from "@/core/service/locationTrackingService";
 import { STORAGE_KEYS, StorageService } from "@/core/service/storageService";
 import { TripService } from "@/core/service/tripService";
 import { getErrorMessage } from "@/errors/getErrorMessage";
@@ -126,10 +127,13 @@ function useTrips() {
     setError(null);
 
     try {
-      const data = await TripService.checkInTrip(tripId);
-      setTripUser(data);
+      const location = await LocationTrackingService.getCurrentLocation();
+      await TripService.checkInTrip(tripId, {
+        latitude: location.latitude,
+        longitude: location.longitude,
+      });
 
-      return data;
+      return true;
     } catch (e: unknown) {
       setError(getErrorMessage(e, "Não foi possível executar a ação da viagem."));
       handleError(e);

@@ -56,8 +56,12 @@ const TripRequest = {
     });
   },
 
-  async checkInTrip(accessToken: string, tripId: string): Promise<TripUserResponseDTO> {
-    return httpClient.post<TripUserResponseDTO>(`/trips/${tripId}/checkin`, undefined, {
+  async checkInTrip(
+    accessToken: string,
+    tripId: string,
+    payload: VehicleCoordinateRequestDTO,
+  ): Promise<void> {
+    return httpClient.post<void>(`/trips/${encodeURIComponent(tripId)}/checkin`, payload, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

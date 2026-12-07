@@ -111,3 +111,33 @@ describe("TripRequest.initTripReturn", () => {
     postRequest.mockRestore();
   });
 });
+
+describe("TripRequest.checkInTrip", () => {
+  it("envia as coordenadas do aluno e não depende de corpo de resposta", async () => {
+    const accessToken = "token-de-teste";
+    const postRequest = jest.spyOn(httpClient, "post").mockResolvedValue(undefined);
+    const payload = { latitude: -3.7319, longitude: -38.5267 };
+
+    await TripRequest.checkInTrip(accessToken, "trip-1", payload);
+
+    expect(postRequest).toHaveBeenCalledWith("/trips/trip-1/checkin", payload, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    postRequest.mockRestore();
+  });
+
+  it("propaga a falha do check-in", async () => {
+    const error = new Error("check-in recusado");
+    const postRequest = jest.spyOn(httpClient, "post").mockRejectedValue(error);
+
+    await expect(
+      TripRequest.checkInTrip("token-de-teste", "trip-1", {
+        latitude: -3.7319,
+        longitude: -38.5267,
+      }),
+    ).rejects.toBe(error);
+
+    postRequest.mockRestore();
+  });
+});

@@ -39,11 +39,9 @@ const TripService = {
     await TripRequest.exitTrip(token, tripId);
   },
 
-  async checkInTrip(tripId: string): Promise<TripUserEntity> {
+  async checkInTrip(tripId: string, coordinates: TripStartLocationPayload): Promise<void> {
     const token = await getRequiredAccessToken();
-    const dto = await TripRequest.checkInTrip(token, tripId);
-
-    return Mapper.trip.toTripUserEntity(dto);
+    await TripRequest.checkInTrip(token, tripId, coordinates);
   },
 
   async getTrips(params?: TripListParams): Promise<TripPageResultEntity> {

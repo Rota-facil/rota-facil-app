@@ -7,6 +7,8 @@ interface DriverBusResponseDTO {
   capacity: number;
   plate: string;
   status: DriverBusStatusDTO;
+  vehicleType?: string;
+  active?: boolean;
 }
 
 interface DriverResponseDTO {
@@ -17,7 +19,7 @@ interface DriverResponseDTO {
   cpf: string;
   score: number;
   active: boolean;
-  bus: DriverBusResponseDTO;
+  vehicle: DriverBusResponseDTO;
   completedTrips: number;
   trips: number;
   status: DriverStatusDTO;

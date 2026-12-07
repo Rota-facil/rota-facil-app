@@ -13,7 +13,6 @@ import type {
 } from "@/core/entity/tripEntity";
 import type {
   SimpleTripUserResponseDTO,
-  TripBusResponseDTO,
   TripDriverResponseDTO,
   TripPageResponseDTO,
   TripPresenceDTO,
@@ -26,6 +25,7 @@ import type {
   TripUserInstitutionResponseDTO,
   TripUserResponseDTO,
   TripUserUserResponseDTO,
+  TripVehicleResponseDTO,
 } from "@/http/dto/tripDTO";
 
 const tripMapper = {
@@ -55,7 +55,7 @@ const tripMapper = {
   toTripUserEntity(dto: TripUserResponseDTO): TripUserEntity {
     return {
       id: dto.id,
-      user: this.toUserEntity(dto.user),
+      user: this.toUserEntity(dto.student),
       institution: this.toLocationEntity(dto.institution),
       boardPoint: this.toLocationEntity(dto.boardPoint),
       presence: toPresenceEntity(dto.presence),
@@ -67,7 +67,7 @@ const tripMapper = {
   toSimpleTripUserEntity(dto: SimpleTripUserResponseDTO): SimpleTripUserEntity {
     return {
       id: dto.id,
-      user: this.toUserEntity(dto.user),
+      user: this.toUserEntity(dto.student),
       institutionName: dto.institutionName,
       boardPointName: dto.boardPointName,
       presence: toPresenceEntity(dto.presence),
@@ -89,7 +89,7 @@ const tripMapper = {
     };
   },
 
-  toBusEntity(dto: TripBusResponseDTO): TripBusEntity {
+  toBusEntity(dto: TripVehicleResponseDTO): TripBusEntity {
     return {
       id: dto.id,
       driver: this.toDriverEntity(dto.driver),
@@ -132,7 +132,7 @@ const tripMapper = {
       latitude: dto.latitude,
       longitude: dto.longitude,
       createdAt: dto.createdAt,
-      bus: this.toBusEntity(dto.bus),
+      bus: this.toBusEntity(dto.vehicle),
       route: this.toRouteEntity(dto.route),
       actualStatus: dto.actualStatus,
       tripStatus: dto.tripStatus.map((status) => this.toStatusEntity(status)),

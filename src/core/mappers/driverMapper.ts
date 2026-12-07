@@ -27,7 +27,7 @@ const driverMapper = {
       prefecture,
       active: dto.active,
       status: dto.status,
-      bus: this.toBusEntity(dto.bus),
+      bus: this.toBusEntity(dto.vehicle),
     };
   },
 };

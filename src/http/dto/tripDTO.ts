@@ -55,7 +55,7 @@ interface TripUserBoardPointResponseDTO {
 
 interface TripUserResponseDTO {
   id: string;
-  user: TripUserUserResponseDTO;
+  student: TripUserUserResponseDTO;
   institution: TripUserInstitutionResponseDTO;
   boardPoint: TripUserBoardPointResponseDTO;
   presence: TripPresenceDTO;
@@ -65,7 +65,7 @@ interface TripUserResponseDTO {
 
 interface SimpleTripUserResponseDTO {
   id: string;
-  user: TripUserUserResponseDTO;
+  student: TripUserUserResponseDTO;
   institutionName: string;
   boardPointName: string;
   presence: TripPresenceDTO;
@@ -80,12 +80,14 @@ interface TripDriverResponseDTO {
   email: string;
 }
 
-interface TripBusResponseDTO {
+interface TripVehicleResponseDTO {
   id: string;
   driver: TripDriverResponseDTO;
   prefectureId: string;
   capacity: number;
   plate: string;
+  vehicleType?: string;
+  active?: boolean;
 }
 
 interface TripRouteInstitutionResponseDTO {
@@ -130,7 +132,7 @@ interface TripResponseDTO {
   latitude: number;
   longitude: number;
   createdAt: string;
-  bus: TripBusResponseDTO;
+  vehicle: TripVehicleResponseDTO;
   route: TripRouteResponseDTO;
   actualStatus: string;
   tripStatus: TripStatusResponseDTO[];
@@ -159,7 +161,6 @@ export type {
   JoinUserInTripRequestDTO,
   ProcessTripPositionParamsDTO,
   SimpleTripUserResponseDTO,
-  TripBusResponseDTO,
   TripDelayDTO,
   TripDriverResponseDTO,
   TripListParamsDTO,
@@ -177,5 +178,6 @@ export type {
   TripUserInstitutionResponseDTO,
   TripUserResponseDTO,
   TripUserUserResponseDTO,
+  TripVehicleResponseDTO,
   VehicleCoordinateRequestDTO,
 };

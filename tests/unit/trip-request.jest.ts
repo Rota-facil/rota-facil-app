@@ -85,3 +85,29 @@ describe("TripRequest.initTrip", () => {
     postRequest.mockRestore();
   });
 });
+
+describe("TripRequest.initTripReturn", () => {
+  it("inicia o retorno sem enviar corpo", async () => {
+    const accessToken = "token-de-teste";
+    const postRequest = jest.spyOn(httpClient, "post").mockResolvedValue({
+      id: "trip-1",
+    });
+
+    await TripRequest.initTripReturn(accessToken, "trip-1");
+
+    expect(postRequest).toHaveBeenCalledWith("/trips/trip-1/return", undefined, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    postRequest.mockRestore();
+  });
+
+  it("propaga a falha ao iniciar o retorno", async () => {
+    const error = new Error("retorno não pode ser iniciado");
+    const postRequest = jest.spyOn(httpClient, "post").mockRejectedValue(error);
+
+    await expect(TripRequest.initTripReturn("token-de-teste", "trip-1")).rejects.toBe(error);
+
+    postRequest.mockRestore();
+  });
+});

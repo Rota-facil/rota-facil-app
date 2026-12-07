@@ -100,9 +100,13 @@ const TripRequest = {
   },
 
   async initTripReturn(accessToken: string, tripId: string): Promise<TripResponseDTO> {
-    return httpClient.post<TripResponseDTO>(`/trips/${tripId}/return/init`, undefined, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    return httpClient.post<TripResponseDTO>(
+      `/trips/${encodeURIComponent(tripId)}/return`,
+      undefined,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
   },
 
   async cancelTrip(

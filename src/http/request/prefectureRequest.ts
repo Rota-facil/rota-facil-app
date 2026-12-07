@@ -14,7 +14,7 @@ const PrefectureRequest = {
   },
 
   async changeUserPrefecture(accessToken: string, prefectureId: string): Promise<void> {
-    return httpClient.patch<void>(`/users/prefecture/${prefectureId}/change`, undefined, {
+    return httpClient.patch<void>(`/users/${encodeURIComponent(prefectureId)}/change`, undefined, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

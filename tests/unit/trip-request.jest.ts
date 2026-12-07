@@ -53,3 +53,35 @@ describe("TripRequest.getMyTrips", () => {
     getRequest.mockRestore();
   });
 });
+
+describe("TripRequest.initTrip", () => {
+  it("envia as coordenadas atuais no corpo JSON da inicialização", async () => {
+    const accessToken = "token-de-teste";
+    const postRequest = jest.spyOn(httpClient, "post").mockResolvedValue({
+      id: "trip-1",
+    });
+    const payload = { latitude: -3.7319, longitude: -38.5267 };
+
+    await TripRequest.initTrip(accessToken, "trip-1", payload);
+
+    expect(postRequest).toHaveBeenCalledWith("/trips/trip-1/init", payload, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    postRequest.mockRestore();
+  });
+
+  it("propaga a falha da inicialização da viagem", async () => {
+    const error = new Error("viagem não pode ser iniciada");
+    const postRequest = jest.spyOn(httpClient, "post").mockRejectedValue(error);
+
+    await expect(
+      TripRequest.initTrip("token-de-teste", "trip-1", {
+        latitude: -3.7319,
+        longitude: -38.5267,
+      }),
+    ).rejects.toBe(error);
+
+    postRequest.mockRestore();
+  });
+});

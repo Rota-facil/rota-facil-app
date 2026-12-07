@@ -7,6 +7,7 @@ import type {
   TripEntity,
   TripListParams,
   TripPageResultEntity,
+  TripStartLocationPayload,
   TripUserEntity,
 } from "@/core/entity/tripEntity";
 import { Mapper } from "@/core/mappers/mappers";
@@ -72,9 +73,9 @@ const TripService = {
     await TripRequest.processTripPosition(token, payload);
   },
 
-  async initTrip(tripId: string): Promise<TripEntity> {
+  async initTrip(tripId: string, coordinates: TripStartLocationPayload): Promise<TripEntity> {
     const token = await getRequiredAccessToken();
-    const dto = await TripRequest.initTrip(token, tripId);
+    const dto = await TripRequest.initTrip(token, tripId, coordinates);
     const trip = Mapper.trip.toEntity(dto);
 
     await LocationSyncActiveTripService.updateFromTrip(trip);

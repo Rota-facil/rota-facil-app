@@ -7,6 +7,7 @@ import type {
   TripPageResponseDTO,
   TripResponseDTO,
   TripUserResponseDTO,
+  VehicleCoordinateRequestDTO,
 } from "../dto/tripDTO";
 import { httpClient } from "../httpClient/httpClient";
 
@@ -88,8 +89,12 @@ const TripRequest = {
     });
   },
 
-  async initTrip(accessToken: string, tripId: string): Promise<TripResponseDTO> {
-    return httpClient.post<TripResponseDTO>(`/trips/${tripId}/init`, undefined, {
+  async initTrip(
+    accessToken: string,
+    tripId: string,
+    payload: VehicleCoordinateRequestDTO,
+  ): Promise<TripResponseDTO> {
+    return httpClient.post<TripResponseDTO>(`/trips/${tripId}/init`, payload, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

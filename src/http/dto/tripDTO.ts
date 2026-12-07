@@ -28,6 +28,11 @@ interface ProcessTripPositionParamsDTO {
   longitude: number;
 }
 
+interface VehicleCoordinateRequestDTO {
+  latitude: number;
+  longitude: number;
+}
+
 interface TripUserUserResponseDTO {
   id: string;
   name: string;
@@ -172,4 +177,5 @@ export type {
   TripUserInstitutionResponseDTO,
   TripUserResponseDTO,
   TripUserUserResponseDTO,
+  VehicleCoordinateRequestDTO,
 };

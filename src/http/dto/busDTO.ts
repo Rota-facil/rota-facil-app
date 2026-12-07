@@ -16,6 +16,8 @@ interface BusResponseDTO {
   createdAt: string;
   driver: BusDriverResponseDTO;
   status: BusStatusDTO;
+  vehicleType?: string;
+  active?: boolean;
 }
 
 export type { BusDriverResponseDTO, BusResponseDTO, BusStatusDTO };

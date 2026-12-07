@@ -1,0 +1,64 @@
+import { describe, expect, it } from "bun:test";
+import { AuthRequest } from "@/http/request/authRequest";
+import { stubHttpClientMethod } from "./http-client-double";
+
+describe("Logout autenticado", () => {
+  it("envia DELETE com Bearer e sem corpo", async () => {
+    const accessToken = "token-de-teste";
+    const deleteRequest = stubHttpClientMethod("delete", () => Promise.resolve(undefined));
+
+    await AuthRequest.logout(accessToken);
+
+    expect(deleteRequest.calls).toContainEqual([
+      "/auth/logout",
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    ]);
+
+    deleteRequest.restore();
+  });
+
+  it("propaga a falha do cliente HTTP", async () => {
+    const error = new Error("falha de rede");
+    const deleteRequest = stubHttpClientMethod("delete", () => Promise.reject(error));
+
+    await expect(AuthRequest.logout("token-de-teste")).rejects.toBe(error);
+
+    deleteRequest.restore();
+  });
+});
+
+describe("Conclusão do cadastro Google", () => {
+  it("envia o payload e codifica o pendingToken no endpoint alinhado", async () => {
+    const postRequest = stubHttpClientMethod("post", () =>
+      Promise.resolve({
+        accessToken: "access-token",
+      }),
+    );
+    const payload = { cpf: "12345678901", prefectureId: "prefecture-1" };
+
+    await AuthRequest.completeGoogleRegistration("pending token/1", payload);
+
+    expect(postRequest.calls).toContainEqual([
+      "/auth/complete/google?pendingToken=pending%20token%2F1",
+      payload,
+    ]);
+
+    postRequest.restore();
+  });
+
+  it("propaga a falha ao concluir o cadastro", async () => {
+    const error = new Error("cadastro inválido");
+    const postRequest = stubHttpClientMethod("post", () => Promise.reject(error));
+
+    await expect(
+      AuthRequest.completeGoogleRegistration("pending-token", {
+        cpf: "12345678901",
+        prefectureId: "prefecture-1",
+      }),
+    ).rejects.toBe(error);
+
+    postRequest.restore();
+  });
+});

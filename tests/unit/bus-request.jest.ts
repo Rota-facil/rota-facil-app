@@ -17,4 +17,13 @@ describe("BusRequest.getBus", () => {
 
     getRequest.mockRestore();
   });
+
+  it("propaga a falha ao consultar o veículo", async () => {
+    const error = new Error("veículo não encontrado");
+    const getRequest = jest.spyOn(httpClient, "get").mockRejectedValue(error);
+
+    await expect(BusRequest.getBus("token-de-teste", "vehicle-1")).rejects.toBe(error);
+
+    getRequest.mockRestore();
+  });
 });

@@ -20,4 +20,13 @@ describe("UserRequest.deleteAccount", () => {
 
     deleteRequest.mockRestore();
   });
+
+  it("propaga a falha do cliente HTTP", async () => {
+    const error = new Error("conta não pode ser desativada");
+    const deleteRequest = jest.spyOn(httpClient, "delete").mockRejectedValue(error);
+
+    await expect(UserRequest.deleteAccount("token-de-teste")).rejects.toBe(error);
+
+    deleteRequest.mockRestore();
+  });
 });

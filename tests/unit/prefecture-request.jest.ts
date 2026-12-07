@@ -15,4 +15,15 @@ describe("PrefectureRequest.changeUserPrefecture", () => {
 
     patchRequest.mockRestore();
   });
+
+  it("propaga a falha ao trocar a prefeitura", async () => {
+    const error = new Error("prefeitura indisponível");
+    const patchRequest = jest.spyOn(httpClient, "patch").mockRejectedValue(error);
+
+    await expect(
+      PrefectureRequest.changeUserPrefecture("token-de-teste", "prefecture-1"),
+    ).rejects.toBe(error);
+
+    patchRequest.mockRestore();
+  });
 });

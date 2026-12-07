@@ -29,4 +29,23 @@ describe("busMapper", () => {
       status: "ACTIVE",
     });
   });
+
+  it("preserva status vazio sem inventar um valor padrão", () => {
+    const dto = {
+      id: "vehicle-2",
+      prefectureId: "prefecture-1",
+      capacity: 0,
+      plate: "",
+      createdAt: "2026-12-07T10:00:00Z",
+      driver: {
+        id: "driver-2",
+        name: "Motorista",
+        email: "motorista@example.com",
+        role: "DRIVER" as const,
+      },
+      status: "",
+    };
+
+    expect(busMapper.toEntity(dto).status).toBe("");
+  });
 });

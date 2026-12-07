@@ -1,3 +1,4 @@
+import { debug } from "@/debug/debug";
 import { HttpClientError, HttpServerError } from "@/errors/errors";
 import { config } from "./config";
 import { extractErrorMessage } from "./extractErrorMessage";
@@ -46,9 +47,13 @@ function hasAuthorizationHeader(headers?: HeadersInit): boolean {
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   const shouldExpireSession = hasAuthorizationHeader(init?.headers);
+  const method = init?.method ?? "GET";
+  const requestUrl = `${config.apiBaseUrl}${path}`;
+
+  debug.http.request(method, path, requestUrl, init?.headers, init?.body);
 
   try {
-    response = await fetch(`${config.apiBaseUrl}${path}`, {
+    response = await fetch(requestUrl, {
       ...init,
       headers: {
         "Content-Type": "application/json",
@@ -56,8 +61,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
+    debug.http.networkError(method, path);
     throw new HttpClientError("Falha ao conectar com o servidor");
   }
+
+  debug.http.response(method, path, response);
 
   if (!response.ok) {
     let message = `Falha na requisição (${response.status})`;

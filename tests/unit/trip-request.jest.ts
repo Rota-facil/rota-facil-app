@@ -29,3 +29,27 @@ describe("TripRequest.getTrips", () => {
     getRequest.mockRestore();
   });
 });
+
+describe("TripRequest.getMyTrips", () => {
+  it("lista somente as viagens do usuário no dia atual", async () => {
+    const accessToken = "token-de-teste";
+    const getRequest = jest.spyOn(httpClient, "get").mockResolvedValue([]);
+
+    await TripRequest.getMyTrips(accessToken);
+
+    expect(getRequest).toHaveBeenCalledWith("/trips/my-today", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    getRequest.mockRestore();
+  });
+
+  it("propaga a falha ao carregar as viagens do usuário", async () => {
+    const error = new Error("viagens indisponíveis");
+    const getRequest = jest.spyOn(httpClient, "get").mockRejectedValue(error);
+
+    await expect(TripRequest.getMyTrips("token-de-teste")).rejects.toBe(error);
+
+    getRequest.mockRestore();
+  });
+});

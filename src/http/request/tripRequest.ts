@@ -68,7 +68,7 @@ const TripRequest = {
   },
 
   async getMyTrips(accessToken: string): Promise<TripResponseDTO[]> {
-    return httpClient.get<TripResponseDTO[]>("/trips/my-trips", {
+    return httpClient.get<TripResponseDTO[]>("/trips/my-today", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

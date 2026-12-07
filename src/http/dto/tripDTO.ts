@@ -146,6 +146,7 @@ interface TripPageResponseDTO {
 interface TripListParamsDTO {
   page?: number;
   size?: number;
+  sort?: string[];
 }
 
 export type {

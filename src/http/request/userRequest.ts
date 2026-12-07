@@ -19,7 +19,7 @@ export const UserRequest = {
   },
 
   async deleteAccount(accessToken: string): Promise<void> {
-    return httpClient.patch<void>("/users/deactivate", undefined, {
+    return httpClient.delete<void>("/auth/deactivate", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

@@ -112,7 +112,8 @@ const TripService = {
 
   async evaluateStudent(userId: string, payload: EvaluateUserPayload): Promise<EvaluationEntity> {
     const token = await getRequiredAccessToken();
-    const dto = await UserRequest.evaluateUser(token, userId, {
+    const dto = await UserRequest.evaluateUser(token, {
+      receiverId: userId,
       feedback: payload.feedback,
       note: payload.note,
     });
@@ -122,7 +123,8 @@ const TripService = {
 
   async evaluateDriver(userId: string, payload: EvaluateUserPayload): Promise<EvaluationEntity> {
     const token = await getRequiredAccessToken();
-    const dto = await UserRequest.evaluateUser(token, userId, {
+    const dto = await UserRequest.evaluateUser(token, {
+      receiverId: userId,
       feedback: payload.feedback,
       note: payload.note,
     });

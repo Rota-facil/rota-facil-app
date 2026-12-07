@@ -1,4 +1,5 @@
 interface EvaluateUserRequestDTO {
+  receiverId: string;
   feedback: string;
   note: number;
 }

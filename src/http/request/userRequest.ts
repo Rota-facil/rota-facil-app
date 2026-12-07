@@ -26,15 +26,26 @@ export const UserRequest = {
 
   async evaluateUser(
     accessToken: string,
-    userId: string,
     payload: EvaluateUserRequestDTO,
   ): Promise<EvaluateUserResponseDTO> {
-    return httpClient.post<EvaluateUserResponseDTO>(
-      `/transports/feedbacks/${userId}/evaluate`,
-      payload,
-      {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      },
-    );
+    validateEvaluationPayload(payload);
+
+    return httpClient.post<EvaluateUserResponseDTO>("/feedbacks", payload, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
   },
 };
+
+function validateEvaluationPayload(payload: EvaluateUserRequestDTO): void {
+  if (!payload.receiverId.trim()) {
+    throw new Error("O usuário avaliado é obrigatório.");
+  }
+
+  if (!Number.isInteger(payload.note) || payload.note < 1 || payload.note > 5) {
+    throw new Error("A nota deve ser um número inteiro entre 1 e 5.");
+  }
+
+  if (payload.feedback.trim().length > 600) {
+    throw new Error("A avaliação deve ter no máximo 600 caracteres.");
+  }
+}

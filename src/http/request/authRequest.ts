@@ -34,7 +34,7 @@ export const AuthRequest = {
   },
 
   async logout(accessToken: string): Promise<void> {
-    return httpClient.post<void>("/auth/logout", undefined, {
+    return httpClient.delete<void>("/auth/logout", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

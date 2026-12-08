@@ -7,25 +7,29 @@ describe("Desativação autenticada da conta", () => {
     const accessToken = "token-de-teste";
     const deleteRequest = stubHttpClientMethod("delete", () => Promise.resolve(undefined));
 
-    await UserRequest.deleteAccount(accessToken);
+    try {
+      await UserRequest.deleteAccount(accessToken);
 
-    expect(deleteRequest.calls).toContainEqual([
-      "/auth/deactivate",
-      {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      },
-    ]);
-
-    deleteRequest.restore();
+      expect(deleteRequest.calls).toContainEqual([
+        "/auth/deactivate",
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      ]);
+    } finally {
+      deleteRequest.restore();
+    }
   });
 
   it("propaga a falha do cliente HTTP", async () => {
     const error = new Error("conta não pode ser desativada");
     const deleteRequest = stubHttpClientMethod("delete", () => Promise.reject(error));
 
-    await expect(UserRequest.deleteAccount("token-de-teste")).rejects.toBe(error);
-
-    deleteRequest.restore();
+    try {
+      await expect(UserRequest.deleteAccount("token-de-teste")).rejects.toBe(error);
+    } finally {
+      deleteRequest.restore();
+    }
   });
 });
 
@@ -46,17 +50,19 @@ describe("Envio de avaliações de usuários", () => {
     };
     const postRequest = stubHttpClientMethod("post", () => Promise.resolve(response));
 
-    await expect(UserRequest.evaluateUser(accessToken, payload)).resolves.toEqual(response);
+    try {
+      await expect(UserRequest.evaluateUser(accessToken, payload)).resolves.toEqual(response);
 
-    expect(postRequest.calls).toContainEqual([
-      "/feedbacks",
-      payload,
-      {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      },
-    ]);
-
-    postRequest.restore();
+      expect(postRequest.calls).toContainEqual([
+        "/feedbacks",
+        payload,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      ]);
+    } finally {
+      postRequest.restore();
+    }
   });
 
   it.each([
@@ -68,9 +74,11 @@ describe("Envio de avaliações de usuários", () => {
   ])("rejeita %s antes de chamar a API", async (_description, payload) => {
     const postRequest = stubHttpClientMethod("post", () => Promise.resolve(undefined));
 
-    await expect(UserRequest.evaluateUser("token-de-teste", payload)).rejects.toThrow();
-    expect(postRequest.calls).toHaveLength(0);
-
-    postRequest.restore();
+    try {
+      await expect(UserRequest.evaluateUser("token-de-teste", payload)).rejects.toThrow();
+      expect(postRequest.calls).toHaveLength(0);
+    } finally {
+      postRequest.restore();
+    }
   });
 });

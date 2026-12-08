@@ -3,10 +3,11 @@ import type {
   NotificationEntity,
   NotificationListParams,
   NotificationPageEntity,
+  NotificationPageResultEntity,
 } from "@/core/entity/notificationEntity";
-
-const NOTIFICATIONS_UNAVAILABLE_MESSAGE =
-  "As notificações estão temporariamente indisponíveis. Tente novamente mais tarde.";
+import { NotificationService } from "@/core/service/notificationService";
+import { getErrorMessage } from "@/errors/getErrorMessage";
+import { handleError } from "@/errors/handleError";
 
 function useNotifications() {
   const [notifications, setNotifications] = useState<NotificationEntity[]>([]);
@@ -14,17 +15,27 @@ function useNotifications() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadNotifications = useCallback(async (params?: NotificationListParams) => {
-    // Temporariamente desativado até o backend disponibilizar um endpoint válido.
-    void params;
-    setIsLoading(true);
-    setError(NOTIFICATIONS_UNAVAILABLE_MESSAGE);
-    setNotifications([]);
-    setNotificationsPage(null);
-    setIsLoading(false);
+  const loadNotifications = useCallback(
+    async (params?: NotificationListParams): Promise<NotificationPageResultEntity | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    return null;
-  }, []);
+      try {
+        const data = await NotificationService.getMyNotifications(params);
+        setNotifications(data.content);
+        setNotificationsPage(data.page);
+
+        return data;
+      } catch (cause: unknown) {
+        setError(getErrorMessage(cause, "Não foi possível carregar as notificações."));
+        handleError(cause);
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [],
+  );
 
   const clearNotifications = useCallback(() => {
     setNotifications([]);

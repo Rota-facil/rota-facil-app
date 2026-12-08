@@ -1,10 +1,17 @@
-type NotificationType = "TRIP_STARTED" | "TRIP_FINISHED" | "TRIP_CANCELLED" | "STUDENT_CHECKIN";
+type NotificationType =
+  | "TRIP_STARTED"
+  | "TRIP_FINISHED"
+  | "TRIP_CANCELLED"
+  | "STUDENT_JOINED_TRIP"
+  | "STUDENT_LEFT_TRIP"
+  | "BOARD_POINT_ARRIVAL"
+  | "INSTITUTION_ARRIVAL";
 
 type Priority = "LOW" | "MEDIUM" | "HIGH";
 
 type RecipientType = "STUDENT" | "DRIVER" | "PREFECTURE";
 
-type TargetType = "TRIP" | "ROUTE" | "BUS";
+type TargetType = "TRIP" | "BOARD_POINT" | "INSTITUTION";
 
 interface NotificationEntity {
   readonly id: string;
@@ -16,6 +23,7 @@ interface NotificationEntity {
   readonly message: string;
   readonly targetType: TargetType;
   readonly priority: Priority;
+  readonly read: boolean;
   readonly createdAt: string;
 }
 

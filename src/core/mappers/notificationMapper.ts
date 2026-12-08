@@ -20,6 +20,7 @@ const notificationMapper = {
       message: dto.message,
       targetType: dto.targetType,
       priority: dto.priority,
+      read: dto.read,
       createdAt: dto.createdAt,
     };
   },

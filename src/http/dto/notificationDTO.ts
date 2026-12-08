@@ -1,10 +1,17 @@
-type NotificationTypeDTO = "TRIP_STARTED" | "TRIP_FINISHED" | "TRIP_CANCELLED" | "STUDENT_CHECKIN";
+type NotificationTypeDTO =
+  | "TRIP_STARTED"
+  | "TRIP_FINISHED"
+  | "TRIP_CANCELLED"
+  | "STUDENT_JOINED_TRIP"
+  | "STUDENT_LEFT_TRIP"
+  | "BOARD_POINT_ARRIVAL"
+  | "INSTITUTION_ARRIVAL";
 
 type PriorityDTO = "LOW" | "MEDIUM" | "HIGH";
 
 type RecipientTypeDTO = "STUDENT" | "DRIVER" | "PREFECTURE";
 
-type TargetTypeDTO = "TRIP" | "ROUTE" | "BUS";
+type TargetTypeDTO = "TRIP" | "BOARD_POINT" | "INSTITUTION";
 
 interface NotificationResponseDTO {
   id: string;
@@ -16,6 +23,7 @@ interface NotificationResponseDTO {
   message: string;
   targetType: TargetTypeDTO;
   priority: PriorityDTO;
+  read: boolean;
   createdAt: string;
 }
 

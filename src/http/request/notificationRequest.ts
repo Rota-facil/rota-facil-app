@@ -2,25 +2,29 @@ import type {
   NotificationListParamsDTO,
   NotificationPageResponseDTO,
 } from "../dto/notificationDTO";
+import { httpClient } from "../httpClient/httpClient";
 
 const NotificationRequest = {
   async getMyNotifications(
     accessToken: string,
     params?: NotificationListParamsDTO,
   ): Promise<NotificationPageResponseDTO> {
-    // Temporariamente desativado: /notifications/my retorna 401 e não está
-    // presente no contrato OpenAPI publicado pelo backend.
-    void accessToken;
+    const queryParams = new URLSearchParams();
 
-    return {
-      content: [],
-      page: {
-        size: params?.size ?? 0,
-        number: params?.page ?? 0,
-        totalElements: 0,
-        totalPages: 0,
-      },
-    };
+    if (params?.page !== undefined) {
+      queryParams.set("page", String(params.page));
+    }
+
+    if (params?.size !== undefined) {
+      queryParams.set("size", String(params.size));
+    }
+
+    const query = queryParams.toString();
+    const path = query ? `/notifications/my?${query}` : "/notifications/my";
+
+    return httpClient.get<NotificationPageResponseDTO>(path, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
   },
 };
 

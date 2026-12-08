@@ -3,6 +3,7 @@ import { type Href, Redirect, useRouter } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useDocumentEligibility } from "@/hooks/useDocumentEligibility";
 import { useDriverTrips } from "@/hooks/useDriverTrips";
 import { useHome } from "@/hooks/useHome";
 import {
@@ -18,6 +19,7 @@ import { colors } from "@/presentation/shared/styles/colors";
 import { TAB_SCREEN_SCROLL_BOTTOM_PADDING } from "@/presentation/shared/styles/layout";
 
 function DriverHomeScreen() {
+  const { isEligible } = useDocumentEligibility();
   const router = useRouter();
   const {
     currentTrip,
@@ -38,7 +40,7 @@ function DriverHomeScreen() {
     isLoading: isDriverTripLoading,
     loadTripStudents,
     students,
-  } = useDriverTrips();
+  } = useDriverTrips({ canPerformSensitiveActions: isEligible });
 
   useEffect(() => {
     if (!currentTrip) {

@@ -1,7 +1,9 @@
 import { MaterialIcons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import type React from "react";
-import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/presentation/shared/styles/colors";
 import { TAB_SCREEN_SCROLL_BOTTOM_PADDING } from "@/presentation/shared/styles/layout";
@@ -35,6 +37,11 @@ interface ProfileTemplateProps {
   error?: string | null;
   emptyMessage?: string;
   footer?: string;
+  profileImageUrl?: string | null;
+  onChangeProfileImage?: () => void;
+  onProfileImageError?: () => void;
+  isUploadingProfileImage?: boolean;
+  profileImageError?: string | null;
   children?: React.ReactNode;
 }
 
@@ -63,8 +70,21 @@ function ProfileTemplate({
   error,
   emptyMessage,
   footer,
+  profileImageUrl,
+  onChangeProfileImage,
+  onProfileImageError,
+  isUploadingProfileImage = false,
+  profileImageError,
   children,
 }: ProfileTemplateProps) {
+  const [isProfileImageLoading, setIsProfileImageLoading] = useState(Boolean(profileImageUrl));
+  const [hasProfileImageFailed, setHasProfileImageFailed] = useState(false);
+
+  useEffect(() => {
+    setHasProfileImageFailed(false);
+    setIsProfileImageLoading(Boolean(profileImageUrl));
+  }, [profileImageUrl]);
+
   if (loading) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-[#F7FBFC]">
@@ -119,9 +139,49 @@ function ProfileTemplate({
           className="rounded-b-[32px] pb-8 pt-6"
         >
           <View className="items-center px-5">
-            <View className="h-24 w-24 items-center justify-center rounded-[28px] bg-white">
-              <Text className="font-bold text-2xl text-[#043DBC]">{getInitials(name)}</Text>
-            </View>
+            <Pressable
+              accessibilityLabel={
+                profileImageUrl ? "Alterar foto de perfil" : "Adicionar foto de perfil"
+              }
+              accessibilityRole="button"
+              disabled={!onChangeProfileImage || isUploadingProfileImage}
+              onPress={onChangeProfileImage}
+              className="h-24 w-24 items-center justify-center overflow-hidden rounded-[28px] bg-white"
+            >
+              {profileImageUrl && !hasProfileImageFailed ? (
+                <Image
+                  accessibilityLabel="Foto de perfil"
+                  contentFit="cover"
+                  onError={() => {
+                    setHasProfileImageFailed(true);
+                    setIsProfileImageLoading(false);
+                    onProfileImageError?.();
+                  }}
+                  onLoad={() => setIsProfileImageLoading(false)}
+                  onLoadStart={() => setIsProfileImageLoading(true)}
+                  source={{ uri: profileImageUrl }}
+                  style={{ height: "100%", width: "100%" }}
+                />
+              ) : (
+                <Text className="font-bold text-2xl text-[#043DBC]">{getInitials(name)}</Text>
+              )}
+
+              {isProfileImageLoading || isUploadingProfileImage ? (
+                <View className="absolute inset-0 items-center justify-center bg-black/45">
+                  <ActivityIndicator color="#FFFFFF" />
+                </View>
+              ) : null}
+            </Pressable>
+
+            {onChangeProfileImage ? (
+              <Text className="mt-2 text-center text-blue-100 text-xs">
+                Toque para {profileImageUrl ? "alterar" : "adicionar"} sua foto
+              </Text>
+            ) : null}
+
+            {profileImageError ? (
+              <Text className="mt-2 text-center text-red-100 text-xs">{profileImageError}</Text>
+            ) : null}
 
             <Text className="mt-5 text-center font-bold text-2xl text-white">{name}</Text>
 

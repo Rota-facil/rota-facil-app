@@ -10,6 +10,7 @@ import type {
   LocationPermissionState,
   LocationTrackingState,
 } from "@/core/entity/userLocationEntity";
+import { DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE } from "@/core/service/documentEligibility";
 import { LocationPermissionService } from "@/core/service/locationPermissionService";
 import { LocationTrackingService } from "@/core/service/locationTrackingService";
 import { TripService } from "@/core/service/tripService";
@@ -28,7 +29,11 @@ interface LocationTrackingPreparationResult {
  * e avaliação de estudante sem acoplar a apresentação aos contratos HTTP.
  * O agendamento periódico da localização fica sob responsabilidade da tela.
  */
-function useDriverTrips() {
+interface UseDriverTripsOptions {
+  readonly canPerformSensitiveActions?: boolean;
+}
+
+function useDriverTrips(options: UseDriverTripsOptions = {}) {
   const [trip, setTrip] = useState<TripEntity | null>(null);
   const [students, setStudents] = useState<SimpleTripUserEntity[]>([]);
   const [evaluation, setEvaluation] = useState<EvaluationEntity | null>(null);
@@ -100,6 +105,13 @@ function useDriverTrips() {
       setError(null);
       setInitTripError(null);
 
+      if (options.canPerformSensitiveActions === false) {
+        setError(DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE);
+        setInitTripError(DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE);
+        setIsLoading(false);
+        return null;
+      }
+
       try {
         const location = await getTripStartLocation();
         const data = await TripService.initTrip(tripId, {
@@ -121,7 +133,7 @@ function useDriverTrips() {
         setIsLoading(false);
       }
     },
-    [getTripStartLocation, startLocationTrackingAfterTripStart],
+    [getTripStartLocation, options.canPerformSensitiveActions, startLocationTrackingAfterTripStart],
   );
 
   const initTripReturn = useCallback(
@@ -131,6 +143,13 @@ function useDriverTrips() {
       setIsLoading(true);
       setError(null);
       setInitTripError(null);
+
+      if (options.canPerformSensitiveActions === false) {
+        setError(DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE);
+        setInitTripError(DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE);
+        setIsLoading(false);
+        return null;
+      }
 
       try {
         trackingPreparation = await prepareLocationTracking();
@@ -159,7 +178,11 @@ function useDriverTrips() {
         setIsLoading(false);
       }
     },
-    [prepareLocationTracking, startLocationTrackingAfterTripStart],
+    [
+      options.canPerformSensitiveActions,
+      prepareLocationTracking,
+      startLocationTrackingAfterTripStart,
+    ],
   );
   const cancelTrip = useCallback(async (tripId: string, payload: CancelTripPayload) => {
     setIsLoading(true);

@@ -45,7 +45,7 @@ function ChangeStudentPrefectureScreen() {
     }
 
     if (user.role !== "STUDENT") {
-      router.replace("/(private)/driver/profile");
+      router.replace("/(private)");
       return;
     }
 

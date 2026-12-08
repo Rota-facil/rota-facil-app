@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { config } from "@/http/httpClient/config";
 import { AuthRequest } from "@/http/request/authRequest";
 import { stubHttpClientMethod } from "./http-client-double";
 
@@ -32,7 +33,7 @@ describe("Logout autenticado", () => {
 describe("Login Google do estudante", () => {
   it("usa a rota OAuth2 pública do backend", () => {
     expect(AuthRequest.getGoogleStudentAuthUrl()).toBe(
-      "https://rota.facil.back.thaua.dev.br/oauth2/authorization/google-student",
+      `${config.apiBaseUrl ?? ""}/oauth2/authorization/google-student`,
     );
   });
 });

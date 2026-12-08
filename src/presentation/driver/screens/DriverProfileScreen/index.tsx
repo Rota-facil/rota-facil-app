@@ -108,6 +108,12 @@ function DriverProfileScreen() {
                   onPress={() => router.navigate("/(private)/driver/profile/bus")}
                 />
                 <ProfileActionItem
+                  title="Documentos"
+                  subtitle="Envie e acompanhe a validação dos seus documentos"
+                  icon="description"
+                  onPress={() => router.navigate("/(private)/driver/documents")}
+                />
+                <ProfileActionItem
                   title="Sair da conta"
                   subtitle="Encerrar a sessão neste dispositivo"
                   icon="logout"

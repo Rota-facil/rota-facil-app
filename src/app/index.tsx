@@ -9,6 +9,7 @@ const home: React.FC = () => {
   const { loading, session, firstAccess } = useSession();
 
   if (loading) {
+    // lembrete de criar uma tela de loading com o ônibus do rota fácil
     return null;
   }
 

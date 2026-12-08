@@ -90,7 +90,7 @@ function DriverProfileScreen() {
                 },
                 {
                   label: "Ônibus",
-                  value: driver.bus.plate,
+                  value: driver.bus?.plate ?? "Não associado",
                   icon: "directions-bus",
                 },
               ]

@@ -5,7 +5,7 @@ interface BusDriverResponseDTO {
   id: string;
   name: string;
   email: string;
-  role: BusDriverRoleDTO;
+  role?: BusDriverRoleDTO;
 }
 
 interface BusResponseDTO {

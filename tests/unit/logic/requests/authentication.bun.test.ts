@@ -29,6 +29,14 @@ describe("Logout autenticado", () => {
   });
 });
 
+describe("Login Google do estudante", () => {
+  it("usa a rota OAuth2 pública do backend", () => {
+    expect(AuthRequest.getGoogleStudentAuthUrl()).toBe(
+      "https://rota.facil.back.thaua.dev.br/oauth2/authorization/google-student",
+    );
+  });
+});
+
 describe("Conclusão do cadastro Google", () => {
   it("envia o payload e codifica o pendingToken no endpoint alinhado", async () => {
     const postRequest = stubHttpClientMethod("post", () =>

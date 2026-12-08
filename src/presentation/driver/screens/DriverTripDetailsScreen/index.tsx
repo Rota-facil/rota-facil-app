@@ -7,6 +7,7 @@ import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SimpleTripUserEntity } from "@/core/entity/tripEntity";
 import { QrCodeService } from "@/core/service/qrCodeService";
+import { useDocumentEligibility } from "@/hooks/useDocumentEligibility";
 import { useDriverTrips } from "@/hooks/useDriverTrips";
 import { useTrips } from "@/hooks/useTrips";
 import { useUser } from "@/hooks/useUser";
@@ -446,6 +447,7 @@ function DriverTripDetailsScreen({
   shouldOpenQrCode = false,
   tripId,
 }: DriverTripDetailsScreenProps) {
+  const { isEligible } = useDocumentEligibility();
   const { error: tripError, isLoading: isTripLoading, loadTrip, trip } = useTrips();
   const {
     cancelTrip,
@@ -458,7 +460,7 @@ function DriverTripDetailsScreen({
     isLoading: isDriverTripLoading,
     loadTripStudents,
     students,
-  } = useDriverTrips();
+  } = useDriverTrips({ canPerformSensitiveActions: isEligible });
   const { isLoading: isUserLoading, loadUser, user } = useUser();
   const [activeTab, setActiveTab] = useState<TripDetailsTab>("summary");
   const [isCancelModalVisible, setIsCancelModalVisible] = useState(false);

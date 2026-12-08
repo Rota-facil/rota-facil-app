@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { QR_CODE_TYPES, type QrCodeScanResult, type QrCodeType } from "@/core/entity/qrCodeEntity";
+import { useDocumentEligibility } from "@/hooks/useDocumentEligibility";
 import { useTrips } from "@/hooks/useTrips";
 import { QrCodeScannerScreen } from "@/presentation/shared/screens/QrCodeScannerScreen";
 
@@ -23,7 +24,8 @@ function getExpectedType(value: string | string[] | undefined): QrCodeType | und
 }
 
 function QrCodeScanPage() {
-  const { checkInTrip } = useTrips();
+  const { isEligible } = useDocumentEligibility();
+  const { checkInTrip } = useTrips({ canPerformSensitiveActions: isEligible });
   const params = useLocalSearchParams<{
     description?: string;
     expectedTripId?: string;

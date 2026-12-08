@@ -11,6 +11,7 @@ import type {
   TripEntity,
   TripLocationEntity,
 } from "@/core/entity/tripEntity";
+import { useDocumentEligibility } from "@/hooks/useDocumentEligibility";
 import { useDriverTrips } from "@/hooks/useDriverTrips";
 import { useTrips } from "@/hooks/useTrips";
 import { useUser } from "@/hooks/useUser";
@@ -500,6 +501,7 @@ function JoinTripModal({
 }
 
 function StudentTripDetailsScreen({ tripId }: StudentTripDetailsScreenProps) {
+  const { isEligible } = useDocumentEligibility();
   const {
     error: tripError,
     evaluateDriver,
@@ -510,7 +512,7 @@ function StudentTripDetailsScreen({ tripId }: StudentTripDetailsScreenProps) {
     loadMyTrips,
     loadTrip,
     trip,
-  } = useTrips();
+  } = useTrips({ canPerformSensitiveActions: isEligible });
   const { isLoading: isStudentsLoading, loadTripStudents, students } = useDriverTrips();
   const { isLoading: isUserLoading, loadUser, user } = useUser();
   const [activeTab, setActiveTab] = useState<TripDetailsTab>("summary");

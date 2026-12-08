@@ -1,6 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -36,14 +36,6 @@ function UserDocumentsScreen() {
   useEffect(() => {
     void loadUser();
   }, [loadUser]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (role) {
-        void loadDocuments();
-      }
-    }, [loadDocuments, role]),
-  );
 
   const handleUpload = useCallback(async () => {
     setSelectionError(null);
@@ -101,14 +93,14 @@ function UserDocumentsScreen() {
 
   const handleBackToProfile = useCallback(() => {
     if (role === "DRIVER") {
-      router.navigate("/(private)/driver/profile");
+      router.replace("/(private)/driver/profile");
       return;
     }
 
-    router.navigate("/(private)/students/profile");
+    router.replace("/(private)/students/profile");
   }, [role]);
 
-  if (isUserLoading || (isLoading && !document)) {
+  if ((!user && !userError) || isUserLoading || (isLoading && !document)) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-[#F7FBFC]" edges={["top"]}>
         <ActivityIndicator size="large" color={colors.primaryGlow} />

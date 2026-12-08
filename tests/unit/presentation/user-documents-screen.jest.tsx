@@ -67,8 +67,13 @@ const file: UploadFileEntity = {
   uri: "file:///certificado.pdf",
 };
 
-function configureScreen(overrides: Partial<ReturnType<typeof useUserDocuments>> = {}) {
-  const loadUser = jest.fn<ReturnType<typeof useUser>["loadUser"]>(() => Promise.resolve(user));
+function configureScreen(
+  overrides: Partial<ReturnType<typeof useUserDocuments>> = {},
+  userOverride: UserEntity | null = user,
+) {
+  const loadUser = jest.fn<ReturnType<typeof useUser>["loadUser"]>(() =>
+    Promise.resolve(userOverride),
+  );
   const loadDocuments = jest.fn<ReturnType<typeof useUserDocuments>["loadDocuments"]>(() =>
     Promise.resolve(document),
   );
@@ -88,7 +93,7 @@ function configureScreen(overrides: Partial<ReturnType<typeof useUserDocuments>>
       Promise.resolve(true),
     ),
     clearUser: jest.fn<ReturnType<typeof useUser>["clearUser"]>(),
-    user,
+    user: userOverride,
   });
   mockedUseUserDocuments.mockReturnValue({
     document: null,
@@ -111,6 +116,14 @@ function configureScreen(overrides: Partial<ReturnType<typeof useUserDocuments>>
 }
 
 describe("UserDocumentsScreen", () => {
+  it("mantém o loading enquanto o usuário ainda não foi carregado", async () => {
+    configureScreen({}, null);
+    const { getByText, queryByText } = await render(<UserDocumentsScreen />);
+
+    expect(getByText("Carregando seus documentos...")).toBeTruthy();
+    expect(queryByText("Meus documentos")).toBeNull();
+  });
+
   it("mostra a pendência e envia o documento selecionado", async () => {
     const { pickDocument, uploadDocument } = configureScreen();
     const { getByText } = await render(<UserDocumentsScreen />);

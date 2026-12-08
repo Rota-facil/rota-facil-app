@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ProfileImageEntity } from "@/core/entity/profileImageEntity";
 import type { UploadFileEntity } from "@/core/entity/uploadFileEntity";
 import { ProfileImageService } from "@/core/service/profileImageService";
@@ -11,26 +11,50 @@ function useProfileImage() {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const operationId = useRef(0);
+  const isUploadingRef = useRef(false);
 
   const loadImage = useCallback(async () => {
+    if (isUploadingRef.current) {
+      return null;
+    }
+
+    const currentOperationId = ++operationId.current;
     setIsLoading(true);
     setError(null);
 
     try {
       const loadedImage = await ProfileImageService.getMine();
+
+      if (currentOperationId !== operationId.current) {
+        return null;
+      }
+
       setImage(loadedImage);
       return loadedImage;
     } catch (cause: unknown) {
+      if (currentOperationId !== operationId.current) {
+        return null;
+      }
+
       setImage(null);
       setError(getErrorMessage(cause, "Não foi possível carregar sua foto de perfil."));
       handleError(cause);
       return null;
     } finally {
-      setIsLoading(false);
+      if (currentOperationId === operationId.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   const uploadImage = useCallback(async (file: UploadFileEntity) => {
+    if (isUploadingRef.current) {
+      return null;
+    }
+
+    isUploadingRef.current = true;
+    operationId.current += 1;
     setIsUploading(true);
     setUploadError(null);
 
@@ -43,6 +67,7 @@ function useProfileImage() {
       handleError(cause);
       return null;
     } finally {
+      isUploadingRef.current = false;
       setIsUploading(false);
     }
   }, []);

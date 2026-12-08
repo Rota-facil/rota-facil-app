@@ -62,4 +62,29 @@ describe("useProfileImage", () => {
     expect(result.current.uploadError).toBe("Falha de rede");
     expect(result.current.isUploading).toBe(false);
   });
+
+  it("ignora um segundo upload enquanto o primeiro está em andamento", async () => {
+    let resolveUpload: ((value: ProfileImageEntity) => void) | undefined;
+    mockedService.uploadMine.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveUpload = resolve;
+        }),
+    );
+    const { result } = await renderHook(() => useProfileImage());
+
+    let firstUpload: Promise<ProfileImageEntity | null> | undefined;
+    await act(async () => {
+      firstUpload = result.current.uploadImage(file);
+      const secondUpload = result.current.uploadImage(file);
+
+      expect(await secondUpload).toBeNull();
+      resolveUpload?.(image);
+      await firstUpload;
+    });
+
+    expect(mockedService.uploadMine).toHaveBeenCalledTimes(1);
+    expect(result.current.image).toEqual(image);
+    expect(result.current.isUploading).toBe(false);
+  });
 });

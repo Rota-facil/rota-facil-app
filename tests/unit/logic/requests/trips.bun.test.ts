@@ -180,3 +180,45 @@ describe("Check-in do aluno com localização", () => {
     }
   });
 });
+
+describe("Processamento da localização da viagem", () => {
+  it("usa a rota da viagem e envia latitude/longitude na query", async () => {
+    const accessToken = "token-de-teste";
+    const postRequest = stubHttpClientMethod("post", () => Promise.resolve(undefined));
+
+    try {
+      await TripRequest.processTripPosition(accessToken, {
+        tripId: "trip-1",
+        latitude: -3.7319,
+        longitude: -38.5267,
+      });
+
+      expect(postRequest.calls).toContainEqual([
+        "/trips/trip-1/process?latitude=-3.7319&longitude=-38.5267",
+        undefined,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      ]);
+    } finally {
+      postRequest.restore();
+    }
+  });
+});
+
+describe("Saída do aluno da viagem", () => {
+  it("usa o endpoint de saída documentado pelo backend", async () => {
+    const accessToken = "token-de-teste";
+    const postRequest = stubHttpClientMethod("post", () => Promise.resolve(undefined));
+
+    try {
+      await TripRequest.exitTrip(accessToken, "trip-1");
+
+      expect(postRequest.calls).toContainEqual([
+        "/trips/trip-1/exit",
+        undefined,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      ]);
+    } finally {
+      postRequest.restore();
+    }
+  });
+});

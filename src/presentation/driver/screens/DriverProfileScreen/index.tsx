@@ -90,7 +90,7 @@ function DriverProfileScreen() {
                 },
                 {
                   label: "Ônibus",
-                  value: driver.bus.plate,
+                  value: driver.bus?.plate ?? "Não associado",
                   icon: "directions-bus",
                 },
               ]
@@ -106,6 +106,12 @@ function DriverProfileScreen() {
                   subtitle="Consulte o veículo associado ao seu perfil"
                   icon="directions-bus"
                   onPress={() => router.navigate("/(private)/driver/profile/bus")}
+                />
+                <ProfileActionItem
+                  title="Documentos"
+                  subtitle="Envie e acompanhe a validação dos seus documentos"
+                  icon="description"
+                  onPress={() => router.navigate("/(private)/driver/documents")}
                 />
                 <ProfileActionItem
                   title="Sair da conta"

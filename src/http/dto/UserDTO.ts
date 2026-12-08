@@ -1,4 +1,5 @@
 type UserRoleDTO = "STUDENT" | "DRIVER";
+type UserStatusDTO = "ON_ROUTE" | "AVAILABLE";
 
 interface UserPrefectureResponseDTO {
   id: string;
@@ -14,7 +15,9 @@ interface UserResponseDTO {
   prefecture: UserPrefectureResponseDTO;
   active: boolean;
   completedTrips: number;
+  trips: number;
   score: number;
+  status: UserStatusDTO;
   role: UserRoleDTO;
   createdAt: string;
 }
@@ -28,4 +31,10 @@ interface UpdateAccountRequestDTO {
 
 type UserDTO = UserResponseDTO;
 
-export type { UpdateAccountRequestDTO, UserDTO, UserPrefectureResponseDTO, UserResponseDTO };
+export type {
+  UpdateAccountRequestDTO,
+  UserDTO,
+  UserPrefectureResponseDTO,
+  UserResponseDTO,
+  UserStatusDTO,
+};

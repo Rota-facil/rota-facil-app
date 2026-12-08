@@ -13,6 +13,8 @@ const httpClient = {
   get: <T>(path: string, init?: RequestInit) => request<T>(path, { ...init, method: "GET" }),
   post: <T>(path: string, body?: unknown, init?: RequestInit) =>
     request<T>(path, buildRequestInit("POST", body, init)),
+  postFormData: <T>(path: string, body: FormData, init?: RequestInit) =>
+    request<T>(path, { ...init, method: "POST", body }),
   put: <T>(path: string, body?: unknown, init?: RequestInit) =>
     request<T>(path, buildRequestInit("PUT", body, init)),
   patch: <T>(path: string, body?: unknown, init?: RequestInit) =>
@@ -49,16 +51,14 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const shouldExpireSession = hasAuthorizationHeader(init?.headers);
   const method = init?.method ?? "GET";
   const requestUrl = `${config.apiBaseUrl}${path}`;
+  const headers = buildHeaders(init);
 
   debug.http.request(method, path, requestUrl, init?.headers, init?.body);
 
   try {
     response = await fetch(requestUrl, {
       ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...init?.headers,
-      },
+      headers,
     });
   } catch {
     debug.http.networkError(method, path);
@@ -105,6 +105,22 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new HttpClientError("Falha ao processar resposta do servidor");
   }
+}
+
+function buildHeaders(init?: RequestInit): Headers {
+  const headers = new Headers(init?.headers);
+
+  if (isFormDataBody(init?.body)) {
+    headers.delete("Content-Type");
+  } else if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  return headers;
+}
+
+function isFormDataBody(body: BodyInit | null | undefined): body is FormData {
+  return typeof FormData !== "undefined" && body instanceof FormData;
 }
 
 export { httpClient };

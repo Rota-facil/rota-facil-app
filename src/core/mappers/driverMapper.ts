@@ -1,33 +1,41 @@
 import type { DriverBusEntity, DriverEntity } from "@/core/entity/driverEntity";
-import type { PrefectureEntity } from "@/core/entity/prefectureEntity";
-import type { DriverBusResponseDTO, DriverResponseDTO } from "@/http/dto/driverDTO";
+import type { BusResponseDTO } from "@/http/dto/busDTO";
+import type { UserDTO } from "@/http/dto/UserDTO";
 
 const driverMapper = {
-  toBusEntity(dto: DriverBusResponseDTO): DriverBusEntity {
+  toBusEntity(dto: BusResponseDTO): DriverBusEntity {
     return {
       id: dto.id,
       prefectureId: dto.prefectureId,
       capacity: dto.capacity,
       plate: dto.plate,
-      status: dto.status,
+      status: dto.status as DriverBusEntity["status"],
     };
   },
 
-  toEntity(dto: DriverResponseDTO, prefecture: PrefectureEntity): DriverEntity {
+  toEntity(user: UserDTO, vehicle: BusResponseDTO | null): DriverEntity {
     return {
-      id: dto.id,
-      prefectureId: dto.prefectureId,
-      name: dto.name,
-      email: dto.email,
-      cpf: dto.cpf,
-      role: dto.role,
-      completedTrips: dto.completedTrips,
-      trips: dto.trips,
-      score: dto.score,
-      prefecture,
-      active: dto.active,
-      status: dto.status,
-      bus: this.toBusEntity(dto.vehicle),
+      id: user.id,
+      prefectureId: user.prefecture.id,
+      name: user.name,
+      email: user.email,
+      cpf: user.cpf,
+      role: "DRIVER",
+      completedTrips: user.completedTrips,
+      trips: user.trips,
+      score: user.score,
+      prefecture: user.prefecture,
+      active: user.active,
+      status: user.status,
+      bus: vehicle
+        ? {
+            id: vehicle.id,
+            prefectureId: vehicle.prefectureId,
+            capacity: vehicle.capacity,
+            plate: vehicle.plate,
+            status: vehicle.status as DriverBusEntity["status"],
+          }
+        : null,
     };
   },
 };

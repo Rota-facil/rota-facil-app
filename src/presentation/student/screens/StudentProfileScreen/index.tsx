@@ -109,6 +109,12 @@ function StudentProfileScreen() {
                   onPress={() => router.navigate("/(private)/students/profile/prefecture")}
                 />
                 <ProfileActionItem
+                  title="Documentos"
+                  subtitle="Envie e acompanhe a validação dos seus documentos"
+                  icon="description"
+                  onPress={() => router.navigate("/(private)/students/documents")}
+                />
+                <ProfileActionItem
                   title="Sair da conta"
                   subtitle="Encerrar a sessão neste dispositivo"
                   icon="logout"

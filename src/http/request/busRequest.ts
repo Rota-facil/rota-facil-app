@@ -7,6 +7,12 @@ const BusRequest = {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },
+
+  async getBusByDriver(accessToken: string, driverId: string): Promise<BusResponseDTO> {
+    return httpClient.get<BusResponseDTO>(`/vehicles/drivers/${encodeURIComponent(driverId)}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  },
 };
 
 export { BusRequest };

@@ -22,7 +22,12 @@ function BaseInput({ leftIcon, rightIcon, ...props }: BaseInputProps) {
     >
       {leftIcon}
 
-      <TextInput className="flex-1 ml-3" {...props} />
+      <TextInput
+        className="ml-3 flex-1"
+        placeholderTextColor={colors.textSecondary}
+        style={{ color: colors.textDefault }}
+        {...props}
+      />
 
       {rightIcon}
     </View>

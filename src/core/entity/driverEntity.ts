@@ -14,7 +14,7 @@ interface DriverBusEntity {
 interface DriverEntity extends BaseUserEntity {
   readonly role: "DRIVER";
   readonly prefectureId: string;
-  readonly bus: DriverBusEntity;
+  readonly bus: DriverBusEntity | null;
   readonly trips: number;
   readonly status: DriverStatus;
 }

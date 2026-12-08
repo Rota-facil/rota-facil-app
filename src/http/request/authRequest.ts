@@ -20,7 +20,7 @@ export const AuthRequest = {
   },
 
   getGoogleStudentAuthUrl(): string {
-    return `${config.apiBaseUrl}/oauth2/authorization/google-student`;
+    return `${config.apiBaseUrl ?? ""}/oauth2/authorization/google-student`;
   },
 
   async completeGoogleRegistration(

@@ -1,6 +1,6 @@
 import { httpClient } from "@/http/httpClient/httpClient";
 
-type HttpClientMethod = "delete" | "get" | "patch" | "post";
+type HttpClientMethod = "delete" | "get" | "patch" | "post" | "postFormData";
 
 interface HttpClientDouble {
   readonly calls: unknown[][];

@@ -77,4 +77,14 @@ describe("Serviço de autenticação", () => {
     expect(clearStorage).toHaveBeenCalledTimes(1);
     expect(logoutRequest).not.toHaveBeenCalled();
   });
+
+  it("não chama o backend quando não existe token persistido", async () => {
+    getStorage.mockResolvedValue(null);
+    clearStorage.mockResolvedValue(undefined);
+
+    await AuthService.logout();
+
+    expect(logoutRequest).not.toHaveBeenCalled();
+    expect(clearStorage).toHaveBeenCalledTimes(1);
+  });
 });

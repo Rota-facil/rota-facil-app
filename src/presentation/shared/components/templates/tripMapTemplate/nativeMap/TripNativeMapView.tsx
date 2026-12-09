@@ -1,18 +1,30 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import type { ComponentProps } from "react";
+import {
+  Camera,
+  type CameraRef,
+  GeoJSONSource,
+  Layer,
+  type LngLat,
+  type LngLatBounds,
+  Map as MapLibreMap,
+  Marker,
+} from "@maplibre/maplibre-react-native";
 import { useEffect, useMemo, useRef } from "react";
 import { Text, View } from "react-native";
-import MapView, { type LatLng, Marker, Polyline, type Region } from "react-native-maps";
-import type { TripMapPoint, TripMapPointKind, TripMapViewModel } from "@/hooks/tripMapModel";
+import type {
+  TripMapCoordinate,
+  TripMapPoint,
+  TripMapPointKind,
+  TripMapViewModel,
+} from "@/hooks/tripMapModel";
+import { config } from "@/http/httpClient/config";
 import { colors } from "@/presentation/shared/styles/colors";
+import { buildTripRouteGeoJson } from "./tripMapGeoJson";
 
 interface TripNativeMapViewProps {
   readonly viewModel: TripMapViewModel;
 }
 
-const defaultRegionDelta = 0.015;
-const minimumRegionDelta = 0.01;
-const regionPaddingFactor = 1.45;
 const routeStrokeColor = "#043DBC";
 const mapEdgePadding = {
   top: 180,
@@ -21,7 +33,10 @@ const mapEdgePadding = {
   left: 48,
 };
 
-const markerIcons: Record<TripMapPointKind, ComponentProps<typeof MaterialIcons>["name"]> = {
+const markerIcons: Record<
+  TripMapPointKind,
+  "directions-bus" | "school" | "trip-origin" | "location-on"
+> = {
   bus: "directions-bus",
   institution: "school",
   start: "trip-origin",
@@ -55,19 +70,25 @@ const markerStyles: Record<
 };
 
 function TripNativeMapView({ viewModel }: TripNativeMapViewProps) {
-  const mapRef = useRef<MapView | null>(null);
+  const cameraRef = useRef<CameraRef | null>(null);
   const mapCoordinates = useMemo(() => getMapCoordinates(viewModel), [viewModel]);
-  const initialRegion = useMemo(() => getInitialRegion(mapCoordinates), [mapCoordinates]);
+  const routeGeoJson = useMemo(
+    () => buildTripRouteGeoJson(viewModel.routePolylineCoordinates),
+    [viewModel.routePolylineCoordinates],
+  );
+  const initialViewState = useMemo(() => getInitialViewState(mapCoordinates), [mapCoordinates]);
 
   useEffect(() => {
-    if (mapCoordinates.length <= 1) {
+    const bounds = getBounds(mapCoordinates);
+
+    if (!bounds || !cameraRef.current) {
       return;
     }
 
     const timeoutId = setTimeout(() => {
-      mapRef.current?.fitToCoordinates(mapCoordinates, {
-        animated: true,
-        edgePadding: mapEdgePadding,
+      cameraRef.current?.fitBounds(bounds, {
+        padding: mapEdgePadding,
+        duration: 500,
       });
     }, 300);
 
@@ -77,36 +98,36 @@ function TripNativeMapView({ viewModel }: TripNativeMapViewProps) {
   }, [mapCoordinates]);
 
   return (
-    <MapView
-      ref={mapRef}
-      initialRegion={initialRegion}
-      loadingEnabled
-      mapType="standard"
-      rotateEnabled
-      scrollEnabled
-      showsCompass
-      showsMyLocationButton={false}
-      showsUserLocation={false}
-      pitchEnabled={false}
-      toolbarEnabled={false}
-      zoomControlEnabled={false}
-      zoomEnabled
-      style={{ flex: 1 }}
-    >
-      {viewModel.routePolylineCoordinates.length > 1 ? (
-        <Polyline
-          coordinates={viewModel.routePolylineCoordinates}
-          strokeColor={routeStrokeColor}
-          strokeWidth={6}
-          lineCap="round"
-          lineJoin="round"
-        />
-      ) : null}
+    <View className="flex-1">
+      <MapLibreMap mapStyle={config.stadiaMapsStyleUrl} style={{ flex: 1 }}>
+        <Camera ref={cameraRef} initialViewState={initialViewState} />
 
-      {viewModel.points.map((point) => (
-        <TripMapMarker key={point.id} point={point} />
-      ))}
-    </MapView>
+        {routeGeoJson ? (
+          <GeoJSONSource id="trip-route" data={routeGeoJson}>
+            <Layer
+              id="trip-route-line"
+              type="line"
+              source="trip-route"
+              layout={{ "line-cap": "round", "line-join": "round" }}
+              paint={{ "line-color": routeStrokeColor, "line-width": 6 }}
+            />
+          </GeoJSONSource>
+        ) : null}
+
+        {viewModel.points.map((point) => (
+          <TripMapMarker key={point.id} point={point} />
+        ))}
+      </MapLibreMap>
+
+      <View
+        pointerEvents="none"
+        className="absolute right-2 bottom-2 rounded bg-white/90 px-2 py-1 shadow-sm shadow-slate-500"
+      >
+        <Text className="text-[9px] text-[#334155]">
+          © Stadia Maps © OpenMapTiles © OpenStreetMap contributors
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -114,14 +135,10 @@ function TripMapMarker({ point }: { readonly point: TripMapPoint }) {
   const markerStyle = markerStyles[point.kind];
   const markerSize = point.kind === "bus" ? 42 : 34;
   const iconSize = point.kind === "bus" ? 24 : 20;
+  const lngLat: LngLat = [point.coordinate.longitude, point.coordinate.latitude];
 
   return (
-    <Marker
-      coordinate={point.coordinate}
-      title={point.title}
-      description={point.description}
-      zIndex={point.kind === "bus" ? 10 : 1}
-    >
+    <Marker id={point.id} lngLat={lngLat}>
       <View className="items-center">
         <View
           className="items-center justify-center rounded-full border-[3px] border-white shadow-sm shadow-slate-500"
@@ -148,49 +165,43 @@ function TripMapMarker({ point }: { readonly point: TripMapPoint }) {
   );
 }
 
-function getMapCoordinates(viewModel: TripMapViewModel): LatLng[] {
+function getMapCoordinates(viewModel: TripMapViewModel): TripMapCoordinate[] {
   return [
     ...viewModel.routePolylineCoordinates,
     ...viewModel.points.map((point) => point.coordinate),
   ];
 }
 
-function getInitialRegion(coordinates: LatLng[]): Region {
-  if (coordinates.length === 0) {
-    return {
-      latitude: 0,
-      latitudeDelta: defaultRegionDelta,
-      longitude: 0,
-      longitudeDelta: defaultRegionDelta,
-    };
+function getInitialViewState(coordinates: TripMapCoordinate[]): {
+  readonly center: LngLat;
+  readonly zoom: number;
+} {
+  const firstCoordinate = coordinates[0];
+
+  if (!firstCoordinate) {
+    return { center: [0, 0], zoom: 3 };
   }
-
-  if (coordinates.length === 1) {
-    const [coordinate] = coordinates;
-
-    return {
-      ...coordinate,
-      latitudeDelta: defaultRegionDelta,
-      longitudeDelta: defaultRegionDelta,
-    };
-  }
-
-  const latitudes = coordinates.map((coordinate) => coordinate.latitude);
-  const longitudes = coordinates.map((coordinate) => coordinate.longitude);
-  const minLatitude = Math.min(...latitudes);
-  const maxLatitude = Math.max(...latitudes);
-  const minLongitude = Math.min(...longitudes);
-  const maxLongitude = Math.max(...longitudes);
 
   return {
-    latitude: (minLatitude + maxLatitude) / 2,
-    latitudeDelta: Math.max((maxLatitude - minLatitude) * regionPaddingFactor, minimumRegionDelta),
-    longitude: (minLongitude + maxLongitude) / 2,
-    longitudeDelta: Math.max(
-      (maxLongitude - minLongitude) * regionPaddingFactor,
-      minimumRegionDelta,
-    ),
+    center: [firstCoordinate.longitude, firstCoordinate.latitude],
+    zoom: 15,
   };
+}
+
+function getBounds(coordinates: TripMapCoordinate[]): LngLatBounds | null {
+  if (coordinates.length < 2) {
+    return null;
+  }
+
+  const longitudes = coordinates.map((coordinate) => coordinate.longitude);
+  const latitudes = coordinates.map((coordinate) => coordinate.latitude);
+
+  return [
+    Math.min(...longitudes),
+    Math.min(...latitudes),
+    Math.max(...longitudes),
+    Math.max(...latitudes),
+  ];
 }
 
 export { TripNativeMapView };

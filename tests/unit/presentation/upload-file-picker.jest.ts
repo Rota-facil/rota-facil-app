@@ -33,6 +33,12 @@ describe("Seleção de arquivos para upload", () => {
     await expect(pickDocumentFile()).resolves.toBeNull();
   });
 
+  it("trata seletor de documentos sem itens como cancelamento", async () => {
+    getDocumentAsync.mockResolvedValue({ canceled: false, assets: [] });
+
+    await expect(pickDocumentFile()).resolves.toBeNull();
+  });
+
   it("retorna um PDF normalizado", async () => {
     getDocumentAsync.mockResolvedValue({
       canceled: false,
@@ -72,6 +78,38 @@ describe("Seleção de arquivos para upload", () => {
     expect(launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
+  it("solicita a permissão de galeria quando ela ainda pode ser concedida", async () => {
+    getMediaLibraryPermissionsAsync.mockResolvedValue({
+      canAskAgain: true,
+      expires: "never",
+      granted: false,
+      status: PermissionStatus.DENIED,
+    });
+    requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      canAskAgain: true,
+      expires: "never",
+      granted: true,
+      status: PermissionStatus.GRANTED,
+    });
+    launchImageLibraryAsync.mockResolvedValue({ canceled: true, assets: null });
+
+    await expect(pickProfileImageFile()).resolves.toBeNull();
+    expect(requestMediaLibraryPermissionsAsync).toHaveBeenCalledWith(false);
+    expect(launchImageLibraryAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("trata cancelamento do seletor de imagens sem erro", async () => {
+    getMediaLibraryPermissionsAsync.mockResolvedValue({
+      canAskAgain: false,
+      expires: "never",
+      granted: true,
+      status: PermissionStatus.GRANTED,
+    });
+    launchImageLibraryAsync.mockResolvedValue({ canceled: true, assets: null });
+
+    await expect(pickProfileImageFile()).resolves.toBeNull();
+  });
+
   it("retorna uma imagem normalizada após permissão concedida", async () => {
     getMediaLibraryPermissionsAsync.mockResolvedValue({
       canAskAgain: true,
@@ -99,5 +137,22 @@ describe("Seleção de arquivos para upload", () => {
       type: "image/jpeg",
       uri: "file:///perfil.jpg",
     });
+  });
+
+  it("rejeita documento selecionado com tipo incompatível", async () => {
+    getDocumentAsync.mockResolvedValue({
+      canceled: false,
+      assets: [
+        {
+          lastModified: 0,
+          mimeType: "text/plain",
+          name: "arquivo.txt",
+          size: 100,
+          uri: "file:///arquivo.txt",
+        },
+      ],
+    });
+
+    await expect(pickDocumentFile()).rejects.toThrow();
   });
 });

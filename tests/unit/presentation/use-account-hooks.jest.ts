@@ -42,10 +42,34 @@ const mockedUserService = jest.mocked(UserService);
 describe("hooks de conta e prefeitura", () => {
   beforeEach(() => jest.clearAllMocks());
 
+  it("mantém loading durante carregamento pendente e finaliza ao receber usuário", async () => {
+    let resolveUser: ((value: UserEntity) => void) | undefined;
+    mockedUserService.me.mockReturnValue(
+      new Promise((resolve) => {
+        resolveUser = resolve;
+      }),
+    );
+    const { result } = await renderHook(() => useUser());
+
+    let request: Promise<UserEntity | null> | undefined;
+    await act(async () => {
+      request = result.current.loadUser();
+    });
+    expect(result.current.isLoading).toBe(true);
+
+    await act(async () => {
+      resolveUser?.({ id: "user-1" } as UserEntity);
+      await request;
+    });
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.user).toEqual({ id: "user-1" });
+  });
+
   it("carrega e atualiza o usuário, preservando o erro em falha", async () => {
     const user = { id: "user-1" } as UserEntity;
+    const updatedUser = { id: "user-2" } as UserEntity;
     mockedUserService.me.mockResolvedValue(user);
-    mockedUserService.update.mockResolvedValue(user);
+    mockedUserService.update.mockResolvedValue(updatedUser);
     const { result } = await renderHook(() => useUser());
 
     expect(result.current.isLoading).toBe(false);
@@ -59,7 +83,7 @@ describe("hooks de conta e prefeitura", () => {
         prefectureId: "prefecture-1",
       });
     });
-    expect(result.current.user).toBe(user);
+    expect(result.current.user).toBe(updatedUser);
 
     mockedUserService.me.mockRejectedValue(new Error("Falha de conta"));
     await act(async () => {
@@ -67,9 +91,24 @@ describe("hooks de conta e prefeitura", () => {
     });
     expect(result.current.error).toBe("Falha de conta");
     expect(result.current.isLoading).toBe(false);
+
+    mockedUserService.me.mockResolvedValue(user);
+    await act(async () => {
+      await result.current.loadUser();
+    });
+    expect(result.current.user).toBe(user);
+    expect(result.current.error).toBeNull();
+
+    mockedUserService.me.mockRejectedValue({ status: 503 });
+    await act(async () => {
+      await result.current.loadUser();
+    });
+    expect(result.current.error).toBe("Não foi possível executar a ação do usuário.");
+    expect(mockedHandleError).toHaveBeenCalledWith({ status: 503 });
   });
 
   it("mantém loading durante atualização pendente e expõe falha de atualização", async () => {
+    const updatedUser = { id: "user-2" } as UserEntity;
     let resolveUpdate: ((value: UserEntity) => void) | undefined;
     mockedUserService.update.mockReturnValue(
       new Promise((resolve) => {
@@ -107,6 +146,18 @@ describe("hooks de conta e prefeitura", () => {
     expect(result.current.error).toBe("Falha na atualização");
     expect(result.current.isLoading).toBe(false);
 
+    mockedUserService.update.mockResolvedValue(updatedUser);
+    await act(async () => {
+      await result.current.updateUser({
+        cpf: "12345678901",
+        email: "user@example.com",
+        name: "Nome corrigido",
+        prefectureId: "prefecture-1",
+      });
+    });
+    expect(result.current.user).toBe(updatedUser);
+    expect(result.current.error).toBeNull();
+
     mockedUserService.update.mockRejectedValue({ status: 503 });
     await act(async () => {
       await result.current.updateUser({
@@ -121,8 +172,23 @@ describe("hooks de conta e prefeitura", () => {
   });
 
   it("só confirma exclusão da conta após o serviço concluir", async () => {
+    const user = { id: "user-1" } as UserEntity;
+    mockedUserService.me.mockResolvedValue(user);
     mockedUserService.deleteAccount.mockResolvedValue(undefined);
     const { result } = await renderHook(() => useUser());
+
+    await act(async () => {
+      await result.current.loadUser();
+    });
+    mockedUserService.update.mockRejectedValue(new Error("Erro anterior"));
+    await act(async () => {
+      await result.current.updateUser({
+        cpf: "12345678901",
+        email: "user@example.com",
+        name: "Nome inválido",
+        prefectureId: "prefecture-1",
+      });
+    });
 
     let response = false;
     await act(async () => {
@@ -130,6 +196,7 @@ describe("hooks de conta e prefeitura", () => {
     });
     expect(response).toBe(true);
     expect(result.current.user).toBeNull();
+    expect(result.current.error).toBeNull();
     expect(mockedClearSession).toHaveBeenCalledTimes(1);
 
     mockedUserService.deleteAccount.mockRejectedValue(new Error("Conta protegida"));
@@ -138,6 +205,14 @@ describe("hooks de conta e prefeitura", () => {
     });
     expect(response).toBe(false);
     expect(result.current.error).toBe("Conta protegida");
+
+    mockedUserService.deleteAccount.mockRejectedValue({ status: 503 });
+    await act(async () => {
+      response = await result.current.deleteAccount();
+    });
+    expect(response).toBe(false);
+    expect(result.current.error).toBe("Não foi possível executar a ação do usuário.");
+    expect(mockedHandleError).toHaveBeenCalledWith({ status: 503 });
   });
 
   it("limpa usuário e erro ao solicitar clearUser", async () => {

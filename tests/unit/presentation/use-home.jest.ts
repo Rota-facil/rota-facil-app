@@ -63,6 +63,66 @@ describe("useHome", () => {
     expect(result.current.isLoading).toBe(false);
   });
 
+  it.each([
+    "STARTED",
+    "RETURN_STARTED",
+    "INSTITUTION_ARRIVAL",
+    "BOARD_POINT_ARRIVAL",
+  ] as const)("considera o progresso %s como viagem ativa", async (progress) => {
+    const trip = { id: `trip-${progress}`, tripStatus: [{ progress }] } as TripEntity;
+    mockedUseTrips.mockReturnValue({
+      error: null,
+      isLoading: false,
+      loadMyTrips: jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([trip]),
+      myTrips: [trip],
+    } as never);
+
+    const { result } = await renderHook(() => useHome("STUDENT"));
+
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    expect(result.current.currentTrip).toBe(trip);
+  });
+
+  it("mantém a primeira viagem quando não há progresso atual", async () => {
+    const tripWithoutStatus = {
+      id: "trip-without-status",
+      tripStatus: [],
+    } as unknown as TripEntity;
+    mockedUseTrips.mockReturnValue({
+      error: null,
+      isLoading: false,
+      loadMyTrips: jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([tripWithoutStatus]),
+      myTrips: [tripWithoutStatus],
+    } as never);
+
+    const { result } = await renderHook(() => useHome("STUDENT"));
+
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    expect(result.current.currentTrip).toBe(tripWithoutStatus);
+  });
+
+  it("mantém a Home em carregamento enquanto a carga inicial está pendente", async () => {
+    let resolveUser: ((value: UserEntity) => void) | undefined;
+    const loadUser = jest.fn<() => Promise<UserEntity | null>>().mockReturnValue(
+      new Promise((resolve) => {
+        resolveUser = resolve;
+      }),
+    );
+    mockedUseUser.mockReturnValue({ error: null, isLoading: true, loadUser, user: null } as never);
+
+    const { result } = await renderHook(() => useHome("STUDENT"));
+
+    expect(result.current.hasLoaded).toBe(false);
+    expect(result.current.isRefreshing).toBe(false);
+
+    await act(async () => {
+      resolveUser?.(user);
+    });
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+  });
+
   it("não carrega viagens ou notificações quando o papel não corresponde", async () => {
     const loadUser = jest.fn<() => Promise<UserEntity | null>>().mockResolvedValue({
       ...user,
@@ -195,6 +255,34 @@ describe("useHome", () => {
     expect(loadUser).toHaveBeenCalledTimes(2);
     expect(loadMyTrips).toHaveBeenCalledTimes(2);
     expect(loadNotifications).toHaveBeenCalledWith({ page: 0, size: 3 });
+    expect(result.current.isRefreshing).toBe(false);
+  });
+
+  it("expõe o estado de refresh enquanto a recarga está pendente", async () => {
+    let resolveRefresh: ((value: UserEntity) => void) | undefined;
+    const loadUser = jest
+      .fn<() => Promise<UserEntity | null>>()
+      .mockResolvedValueOnce(user)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveRefresh = resolve;
+        }),
+      );
+    mockedUseUser.mockReturnValue({ error: null, isLoading: false, loadUser, user } as never);
+
+    const { result } = await renderHook(() => useHome("STUDENT"));
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    let refresh: Promise<void> | undefined;
+    await act(async () => {
+      refresh = result.current.reload();
+    });
+    expect(result.current.isRefreshing).toBe(true);
+
+    await act(async () => {
+      resolveRefresh?.(user);
+      await refresh;
+    });
     expect(result.current.isRefreshing).toBe(false);
   });
 });

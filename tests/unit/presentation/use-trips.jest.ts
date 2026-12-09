@@ -200,6 +200,111 @@ describe("useTrips", () => {
     expect(result.current.isLoading).toBe(false);
   });
 
+  it("mantém loading durante detalhe, entrada, saída, check-in e avaliação pendentes", async () => {
+    let resolveTrip: ((value: TripEntity) => void) | undefined;
+    mockedTripService.getTrip.mockReturnValue(
+      new Promise((resolve) => {
+        resolveTrip = resolve;
+      }),
+    );
+    const { result } = await renderHook(() => useTrips());
+
+    let loadTripRequest: Promise<TripEntity | null> | undefined;
+    await act(async () => {
+      loadTripRequest = result.current.loadTrip("trip-1");
+    });
+    expect(result.current.isLoading).toBe(true);
+    await act(async () => {
+      resolveTrip?.({ id: "trip-1" } as TripEntity);
+      await loadTripRequest;
+    });
+    expect(result.current.isLoading).toBe(false);
+
+    let resolveJoin: ((value: TripUserEntity) => void) | undefined;
+    mockedTripService.joinTrip.mockReturnValue(
+      new Promise((resolve) => {
+        resolveJoin = resolve;
+      }),
+    );
+    let joinRequest: Promise<TripUserEntity | null> | undefined;
+    await act(async () => {
+      joinRequest = result.current.joinTrip("trip-1", {
+        boardPointId: "board-1",
+        going: true,
+        institutionId: "institution-1",
+        returning: true,
+      });
+    });
+    expect(result.current.isLoading).toBe(true);
+    await act(async () => {
+      resolveJoin?.({ id: "participation-1" } as TripUserEntity);
+      await joinRequest;
+    });
+    expect(result.current.isLoading).toBe(false);
+
+    let resolveExit: (() => void) | undefined;
+    mockedTripService.exitTrip.mockReturnValue(
+      new Promise((resolve) => {
+        resolveExit = resolve;
+      }),
+    );
+    let exitRequest: Promise<boolean> | undefined;
+    await act(async () => {
+      exitRequest = result.current.exitTrip("trip-1");
+    });
+    expect(result.current.isLoading).toBe(true);
+    await act(async () => {
+      resolveExit?.();
+      await exitRequest;
+    });
+    expect(result.current.isLoading).toBe(false);
+
+    let resolveLocation: ((value: UserLocationEntity) => void) | undefined;
+    mockedLocation.getCurrentLocation.mockReturnValue(
+      new Promise((resolve) => {
+        resolveLocation = resolve;
+      }),
+    );
+    let checkInRequest: Promise<boolean | null> | undefined;
+    await act(async () => {
+      checkInRequest = result.current.checkInTrip("trip-1");
+    });
+    expect(result.current.isLoading).toBe(true);
+    await act(async () => {
+      resolveLocation?.({
+        accuracy: null,
+        altitude: null,
+        heading: null,
+        latitude: -3.73,
+        longitude: -38.52,
+        speed: null,
+        timestamp: 1,
+      });
+      await checkInRequest;
+    });
+    expect(result.current.isLoading).toBe(false);
+
+    let resolveEvaluation: ((value: EvaluationEntity) => void) | undefined;
+    mockedTripService.evaluateDriver.mockReturnValue(
+      new Promise((resolve) => {
+        resolveEvaluation = resolve;
+      }),
+    );
+    let evaluationRequest: Promise<EvaluationEntity | null> | undefined;
+    await act(async () => {
+      evaluationRequest = result.current.evaluateDriver("driver-1", {
+        note: 5,
+        feedback: "Pontual",
+      });
+    });
+    expect(result.current.isLoading).toBe(true);
+    await act(async () => {
+      resolveEvaluation?.({ note: 5, feedback: "Pontual" } as EvaluationEntity);
+      await evaluationRequest;
+    });
+    expect(result.current.isLoading).toBe(false);
+  });
+
   it("converte falha ao carregar a lista paginada em erro", async () => {
     mockedTripService.getTrips.mockRejectedValue(new Error("Falha ao listar viagens"));
     const { result } = await renderHook(() => useTrips());
@@ -294,6 +399,43 @@ describe("useTrips", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("limpa erros anteriores ao iniciar operações sensíveis e registra a falha da avaliação", async () => {
+    const error = new Error("Operação recusada");
+    mockedTripService.getTrip.mockRejectedValue(error);
+    mockedTripService.joinTrip.mockRejectedValue(error);
+    mockedTripService.exitTrip.mockRejectedValue(error);
+    mockedLocation.getCurrentLocation.mockRejectedValue(error);
+    mockedTripService.evaluateDriver.mockRejectedValue(error);
+    const { result } = await renderHook(() => useTrips());
+
+    await act(async () => {
+      await result.current.loadTrip("trip-1");
+      await result.current.joinTrip("trip-1", {
+        boardPointId: "board-1",
+        going: true,
+        institutionId: "institution-1",
+        returning: true,
+      });
+      await result.current.exitTrip("trip-1");
+      await result.current.checkInTrip("trip-1");
+      await result.current.evaluateDriver("driver-1", { note: 1, feedback: "Não avaliado" });
+    });
+
+    expect(result.current.error).toBe("Operação recusada");
+    expect(result.current.evaluateDriverError).toBe("Operação recusada");
+    expect(mockedHandleError).toHaveBeenCalledWith(error);
+
+    mockedTripService.evaluateDriver.mockResolvedValue({
+      note: 5,
+      feedback: "Pontual",
+    } as EvaluationEntity);
+    await act(async () => {
+      await result.current.evaluateDriver("driver-1", { note: 5, feedback: "Pontual" });
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.evaluateDriverError).toBeNull();
+  });
+
   it("registra a avaliação do motorista e limpa o estado da viagem", async () => {
     const evaluation = { note: 5, feedback: "Pontual" } as EvaluationEntity;
     const tripUser = { id: "participation-1" } as TripUserEntity;
@@ -317,6 +459,33 @@ describe("useTrips", () => {
     await act(async () => result.current.clearTrip());
     expect(result.current.evaluation).toBeNull();
     expect(result.current.tripUser).toBeNull();
+    expect(result.current.evaluateDriverError).toBeNull();
+  });
+
+  it("limpa todos os dados da viagem ao executar clearTrip", async () => {
+    const trip = { id: "trip-1" } as TripEntity;
+    const tripUser = { id: "participation-1" } as TripUserEntity;
+    mockedTripService.getTrip.mockResolvedValue(trip);
+    mockedTripService.joinTrip.mockResolvedValue(tripUser);
+    mockedTripService.evaluateDriver.mockResolvedValue({ note: 5 } as EvaluationEntity);
+    const { result } = await renderHook(() => useTrips());
+
+    await act(async () => {
+      await result.current.loadTrip("trip-1");
+      await result.current.joinTrip("trip-1", {
+        boardPointId: "board-1",
+        going: true,
+        institutionId: "institution-1",
+        returning: true,
+      });
+      await result.current.evaluateDriver("driver-1", { note: 5, feedback: "Pontual" });
+    });
+
+    await act(async () => result.current.clearTrip());
+    expect(result.current.trip).toBeNull();
+    expect(result.current.tripUser).toBeNull();
+    expect(result.current.evaluation).toBeNull();
+    expect(result.current.error).toBeNull();
     expect(result.current.evaluateDriverError).toBeNull();
   });
 

@@ -11,6 +11,7 @@ import {
 import { useEffect, useMemo, useRef } from "react";
 import { Text, View } from "react-native";
 import type { TripMapCoordinate } from "@/hooks/tripMapModel";
+import { useMapLibreDemoRoute } from "@/hooks/useMapLibreDemoRoute";
 import { config } from "@/http/httpClient/config";
 import { buildTripRouteGeoJson } from "@/presentation/shared/components/templates/tripMapTemplate/nativeMap/tripMapGeoJson";
 
@@ -23,7 +24,11 @@ const demoCoordinates: TripMapCoordinate[] = [
 
 function MapLibreDemoMap() {
   const cameraRef = useRef<CameraRef | null>(null);
-  const routeGeoJson = useMemo(() => buildTripRouteGeoJson(demoCoordinates), []);
+  const demoRoute = useMapLibreDemoRoute(demoCoordinates);
+  const routeGeoJson = useMemo(
+    () => buildTripRouteGeoJson(demoRoute.coordinates),
+    [demoRoute.coordinates],
+  );
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -91,6 +96,13 @@ function MapLibreDemoMap() {
         pointerEvents="none"
         className="absolute right-2 bottom-2 rounded bg-white/90 px-2 py-1 shadow-sm shadow-slate-500"
       >
+        <Text className="text-[9px] text-[#334155]">
+          {demoRoute.status === "loading"
+            ? "Calculando rota com OSRM..."
+            : demoRoute.status === "osrm"
+              ? "Rota calculada pelo OSRM"
+              : "OSRM indisponível · linha dos pontos"}
+        </Text>
         <Text className="text-[9px] text-[#334155]">
           © Stadia Maps © OpenMapTiles © OpenStreetMap contributors
         </Text>

@@ -42,16 +42,33 @@ confirma a tela de autenticação. Ele não tenta autenticar contra backend real
 - `onboarding-navigation.yaml`: avanço por todos os slides e entrada no login;
 - `auth-validation.yaml`: validação de campos vazios, e-mail inválido e senha curta;
 - `auth-registration-navigation.yaml`: navegação login → cadastro → login.
+- `authenticated-primary-navigation.yaml`: login com conta de teste e navegação Home → Perfil →
+  Notificações → Home, sem validar os conteúdos dessas telas.
 
-Esses fluxos não autenticam usuários nem dependem de API. Os cenários de login válido, cadastro
-persistido, viagens, mapa, QR Code e permissões exigirão ambiente de backend e dados de teste.
+Os quatro primeiros fluxos não autenticam usuários nem dependem de API. O fluxo autenticado exige
+backend disponível e uma conta de teste. Os cenários de cadastro persistido, viagens, mapa, QR Code
+e permissões ainda não fazem parte desta etapa.
+
+## Fluxo autenticado
+
+O perfil `e2e-test` usa o ambiente EAS `production` porque é onde o projeto mantém atualmente as
+variáveis públicas necessárias para inicializar a API. O ideal é migrar esse perfil para um ambiente
+E2E dedicado assim que ele existir, evitando que a suíte dependa de dados produtivos.
+
+O fluxo autenticado exige as variáveis `MAESTRO_E2E_EMAIL` e `MAESTRO_E2E_PASSWORD`. Elas devem
+ser cadastradas como secrets do ambiente de CI/EAS e apontar para uma conta de estudante dedicada
+ao teste, com dados não produtivos e elegibilidade documental suficiente para acessar a área
+privada. Nunca coloque os valores no YAML, no `.env` versionado ou no bundle.
+
+O fluxo usa apenas os rótulos acessíveis da barra de navegação (`Inicio`, `Perfil` e `Avisos`) e
+aguarda a transição entre telas. Não há asserções sobre nome, viagens, notificações ou qualquer
+outro dado retornado pela API.
 
 ## Limitações atuais
 
 - Ainda não há Development Build executada nesta sessão;
 - a execução local depende do binário Maestro e de um dispositivo/emulador;
-- os fluxos de login real, deep link Google, mapa, QR Code e permissões serão adicionados somente
-  após o smoke de abertura passar;
+- os fluxos de backend autenticado dependem da conta de teste e das secrets configuradas no CI;
 - relatórios, screenshots e vídeos não devem conter tokens, payloads privados ou dados do ambiente.
 
 ## Expo Workflows

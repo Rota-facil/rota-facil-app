@@ -31,12 +31,11 @@ function buildTripListPath(path: string, params?: TripListParamsDTO): string {
 
 function buildProcessTripPath(params: ProcessTripPositionParamsDTO): string {
   const queryParams = new URLSearchParams({
-    tripId: params.tripId,
     latitude: String(params.latitude),
     longitude: String(params.longitude),
   });
 
-  return `/trips/process?${queryParams.toString()}`;
+  return `/trips/${encodeURIComponent(params.tripId)}/process?${queryParams.toString()}`;
 }
 
 const TripRequest = {

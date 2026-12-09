@@ -64,6 +64,8 @@ Exemplo:
 
 ```env
 EXPO_PUBLIC_API_BASE_URL=http://192.168.1.25:8080
+EXPO_PUBLIC_OSRM_BASE_URL=https://router.project-osrm.org
+EXPO_PUBLIC_STADIA_MAPS_API_KEY=<chave-da-apresentacao>
 ```
 
 Quando o backend estiver sendo executado no computador e a aplicação for aberta em um dispositivo físico, a URL deve utilizar o IP local da máquina. O endereço abaixo não deve ser utilizado nesse cenário:
@@ -73,6 +75,8 @@ EXPO_PUBLIC_API_BASE_URL=http://localhost:8080
 ```
 
 No celular, `localhost` representa o próprio dispositivo e não a máquina responsável por executar o backend. Sempre que uma variável utilizada pelo código JavaScript ou TypeScript for alterada, reinicie o servidor Metro.
+
+Durante a migração Android para MapLibre, `EXPO_PUBLIC_STADIA_MAPS_API_KEY` fornece a chave temporária do Stadia Maps usada para carregar o estilo e os tiles do mapa. A chave não deve ser commitada. Como ela é utilizada por um aplicativo mobile, deve ser considerada pública, específica da apresentação e revogável.
 
 <br/>
 <br/>

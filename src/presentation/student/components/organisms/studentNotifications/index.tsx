@@ -31,7 +31,10 @@ const notificationIcons: Record<
   TRIP_STARTED: "location-on",
   TRIP_FINISHED: "check-circle-outline",
   TRIP_CANCELLED: "error-outline",
-  STUDENT_CHECKIN: "how-to-reg",
+  STUDENT_JOINED_TRIP: "person-add",
+  STUDENT_LEFT_TRIP: "person-remove",
+  BOARD_POINT_ARRIVAL: "location-on",
+  INSTITUTION_ARRIVAL: "school",
 };
 
 function getElapsedTime(createdAt: string, now = Date.now()): number | null {

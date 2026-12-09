@@ -1,7 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import type React from "react";
-import { ActivityIndicator, Text, TouchableOpacity } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SYSTEM_BUTTON_VARIANTS } from "./variants";
 
 type MaterialIconName = React.ComponentProps<typeof MaterialIcons>["name"];
@@ -64,10 +64,20 @@ export function SystemButton({
         }}
         className="h-14 flex-row items-center justify-center rounded-3xl px-6 gap-2"
       >
-        {loading ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
-        ) : (
-          <>
+        <View className="relative min-h-6 min-w-6 flex-row items-center justify-center">
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFillObject, { opacity: loading ? 1 : 0 }]}
+          >
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          </View>
+
+          <View
+            collapsable={false}
+            pointerEvents={loading ? "none" : "auto"}
+            className="flex-row items-center justify-center gap-2"
+            style={{ opacity: loading ? 0 : 1 }}
+          >
             {iconLeft && (
               <MaterialIcons
                 name={iconLeft}
@@ -87,8 +97,8 @@ export function SystemButton({
                 color={iconColor ? iconColor : style.icon}
               />
             )}
-          </>
-        )}
+          </View>
+        </View>
       </LinearGradient>
     </TouchableOpacity>
   );

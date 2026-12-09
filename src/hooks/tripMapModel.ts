@@ -338,7 +338,7 @@ function buildTripMapViewModel(params: {
   const routePolylineCoordinates =
     params.routePolylineCoordinates && params.routePolylineCoordinates.length > 1
       ? params.routePolylineCoordinates
-      : routeCoordinates;
+      : [];
   const points = getRoutePoints(params.trip, busCoordinate);
   const camera = getCamera(busCoordinate ? [...routeCoordinates, busCoordinate] : routeCoordinates);
   const routeProgress = TripRouteProgressService.calculate(params.trip);

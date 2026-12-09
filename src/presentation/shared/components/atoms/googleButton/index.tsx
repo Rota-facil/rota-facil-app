@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { ActivityIndicator, Image, Text, TouchableOpacity } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { colors } from "@/presentation/shared/styles/colors";
 
 interface GoogleButtonProps {
@@ -41,16 +41,26 @@ export function GoogleButton({
         }}
         className="h-14 flex-row items-center justify-center rounded-3xl px-6 gap-2"
       >
-        {loading ? (
-          <ActivityIndicator size="small" color="#FFFFFF" />
-        ) : (
-          <>
+        <View className="relative min-h-6 min-w-6 flex-row items-center justify-center">
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFillObject, { opacity: loading ? 1 : 0 }]}
+          >
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          </View>
+
+          <View
+            collapsable={false}
+            pointerEvents={loading ? "none" : "auto"}
+            className="flex-row items-center justify-center gap-2"
+            style={{ opacity: loading ? 0 : 1 }}
+          >
             <Image source={require("../../../../../../assets/images/google.png")} />
             <Text className="font-semibold text-base" style={{ color: colors.foreground }}>
               {title}
             </Text>
-          </>
-        )}
+          </View>
+        </View>
       </LinearGradient>
     </TouchableOpacity>
   );

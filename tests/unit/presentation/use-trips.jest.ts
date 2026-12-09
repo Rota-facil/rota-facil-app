@@ -83,6 +83,13 @@ describe("useTrips", () => {
     expect(mockedStorage.save).toHaveBeenCalledWith("last-accessed-trip-id", trip.id);
     expect(result.current.error).toBeNull();
 
+    const storageError = new Error("Falha ao persistir a viagem");
+    mockedStorage.save.mockRejectedValueOnce(storageError);
+    await act(async () => {
+      await result.current.loadTrip(trip.id);
+    });
+    expect(mockedHandleError).toHaveBeenCalledWith(storageError);
+
     mockedTripService.getTrips.mockRejectedValue(new Error("Falha transitória"));
     await act(async () => {
       await result.current.loadTrips();

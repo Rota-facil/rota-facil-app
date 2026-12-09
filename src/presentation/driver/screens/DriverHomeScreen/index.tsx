@@ -10,6 +10,7 @@ import {
   DriverHomeExperience,
   DriverHomeHeader,
 } from "@/presentation/driver/components/organisms/driverHomeExperience";
+import { MapDemoButton } from "@/presentation/shared/components/molecules/mapDemoButton";
 import { HomeNotifications } from "@/presentation/shared/components/organisms/homeNotifications";
 import {
   getTripDetailsPermissions,
@@ -182,6 +183,8 @@ function DriverHomeScreen() {
               onStartTrip={() => void handleStartTrip()}
             />
           )}
+
+          <MapDemoButton />
 
           <HomeNotifications
             notifications={notifications}

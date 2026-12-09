@@ -183,6 +183,11 @@ describe("Serviço de viagens", () => {
       feedback: "Pontual",
       note: 5,
     });
+    expect(mockedEvaluateUser).toHaveBeenCalledWith(token, {
+      receiverId: "student-1",
+      feedback: "Pontual",
+      note: 5,
+    });
   });
 
   it("não chama request quando a sessão não pode fornecer token", async () => {

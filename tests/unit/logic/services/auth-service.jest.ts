@@ -92,6 +92,7 @@ describe("Serviço de autenticação", () => {
       accessToken: "google-token",
     });
     expect(saveStorage).toHaveBeenCalledWith(STORAGE_KEYS.AUTH_TOKEN, "google-token");
+    expect(saveStorage).toHaveBeenCalledWith(STORAGE_KEYS.FIRST_ACCESS, false);
 
     await expect(
       AuthService.google("rotafacil://auth/complete-login?token=pending-token"),

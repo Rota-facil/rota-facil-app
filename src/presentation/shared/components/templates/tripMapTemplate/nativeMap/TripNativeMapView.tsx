@@ -19,6 +19,7 @@ import type {
 } from "@/hooks/tripMapModel";
 import { config } from "@/http/httpClient/config";
 import { colors } from "@/presentation/shared/styles/colors";
+import { TripMapUnavailableState } from "../components/TripMapUnavailableState";
 import { buildTripRouteGeoJson } from "./tripMapGeoJson";
 
 interface TripNativeMapViewProps {
@@ -96,6 +97,15 @@ function TripNativeMapView({ viewModel }: TripNativeMapViewProps) {
       clearTimeout(timeoutId);
     };
   }, [mapCoordinates]);
+
+  if (!config.stadiaMapsStyleUrl) {
+    return (
+      <TripMapUnavailableState
+        title="Mapa indisponível"
+        description="Não foi possível carregar o estilo do mapa. Verifique a configuração do ambiente."
+      />
+    );
+  }
 
   return (
     <View className="flex-1">

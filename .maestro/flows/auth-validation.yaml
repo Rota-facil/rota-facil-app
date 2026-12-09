@@ -1,0 +1,17 @@
+appId: com.rotafacil.app
+
+---
+- launchApp:
+    clearState: true
+- tapOn: "Pular"
+- assertVisible: "Bem vindo de volta"
+- tapOn: "Entrar"
+- assertVisible: "E-mail obrigatório"
+- assertVisible: "Senha obrigatória"
+- tapOn: "voce@email.com"
+- inputText: "email-invalido"
+- tapOn: "Mínimo de 8 caracteres"
+- inputText: "123"
+- tapOn: "Entrar"
+- assertVisible: "E-mail inválido"
+- assertVisible: "A senha deve possuir ao menos 8 caracteres"

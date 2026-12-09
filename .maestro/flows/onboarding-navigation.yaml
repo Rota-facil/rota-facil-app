@@ -1,0 +1,12 @@
+appId: com.rotafacil.app
+
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Acompanhe em tempo real"
+- tapOn: "Continuar"
+- assertVisible: "Check-in via QR Code"
+- tapOn: "Continuar"
+- assertVisible: "Avisos importantes"
+- tapOn: "Começar"
+- assertVisible: "Bem vindo de volta"

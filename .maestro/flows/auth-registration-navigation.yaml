@@ -1,0 +1,10 @@
+appId: com.rotafacil.app
+
+---
+- launchApp:
+    clearState: true
+- tapOn: "Pular"
+- tapOn: "Cadastre-se"
+- assertVisible: "Crie sua conta"
+- back
+- assertVisible: "Bem vindo de volta"

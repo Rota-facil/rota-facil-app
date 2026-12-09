@@ -36,6 +36,16 @@ instala o Maestro no bundle JavaScript.
 O smoke limpa o estado do aplicativo, confirma a abertura do onboarding, pula para o login e
 confirma a tela de autenticação. Ele não tenta autenticar contra backend real.
 
+## Fluxos determinísticos atuais
+
+- `smoke.yaml`: abertura, estado inicial e acesso ao login;
+- `onboarding-navigation.yaml`: avanço por todos os slides e entrada no login;
+- `auth-validation.yaml`: validação de campos vazios, e-mail inválido e senha curta;
+- `auth-registration-navigation.yaml`: navegação login → cadastro → login.
+
+Esses fluxos não autenticam usuários nem dependem de API. Os cenários de login válido, cadastro
+persistido, viagens, mapa, QR Code e permissões exigirão ambiente de backend e dados de teste.
+
 ## Limitações atuais
 
 - Ainda não há Development Build executada nesta sessão;

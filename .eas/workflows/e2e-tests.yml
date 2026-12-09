@@ -18,4 +18,8 @@ jobs:
     type: maestro
     params:
       build_id: ${{ needs.build_android.outputs.build_id }}
-      flow_path: ['.maestro/flows/smoke.yaml']
+      flow_path:
+        - '.maestro/flows/smoke.yaml'
+        - '.maestro/flows/onboarding-navigation.yaml'
+        - '.maestro/flows/auth-validation.yaml'
+        - '.maestro/flows/auth-registration-navigation.yaml'

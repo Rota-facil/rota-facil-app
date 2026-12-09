@@ -70,11 +70,15 @@ describe("useHome", () => {
     "BOARD_POINT_ARRIVAL",
   ] as const)("considera o progresso %s como viagem ativa", async (progress) => {
     const trip = { id: `trip-${progress}`, tripStatus: [{ progress }] } as TripEntity;
+    const inactiveTrip = {
+      id: "inactive-trip",
+      tripStatus: [{ progress: "FINISHED" }],
+    } as unknown as TripEntity;
     mockedUseTrips.mockReturnValue({
       error: null,
       isLoading: false,
-      loadMyTrips: jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([trip]),
-      myTrips: [trip],
+      loadMyTrips: jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([inactiveTrip, trip]),
+      myTrips: [inactiveTrip, trip],
     } as never);
 
     const { result } = await renderHook(() => useHome("STUDENT"));

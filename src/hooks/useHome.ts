@@ -44,7 +44,7 @@ function useHome(expectedRole: UserRole) {
   const currentTrip = useMemo(() => selectHomeTrip(myTrips), [myTrips]);
 
   const loadHome = useCallback(
-    async (mode: "initial" | "refresh" = "initial") => {
+    async (mode: "initial" | "refresh") => {
       if (mode === "refresh") {
         setIsRefreshing(true);
       } else {
@@ -71,7 +71,7 @@ function useHome(expectedRole: UserRole) {
   );
 
   useEffect(() => {
-    void loadHome();
+    void loadHome("initial");
   }, [loadHome]);
 
   return {

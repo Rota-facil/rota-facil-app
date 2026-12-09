@@ -353,7 +353,6 @@ describe("useHome", () => {
     await act(async () => {
       rerender({ role: "DRIVER" });
     });
-    expect(result.current.hasLoaded).toBe(false);
     expect(loadUser).toHaveBeenCalledTimes(2);
 
     await act(async () => {

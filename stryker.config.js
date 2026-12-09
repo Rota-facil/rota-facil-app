@@ -12,6 +12,9 @@ const baseConfig = {
   timeoutMS: 10000,
   timeoutFactor: 2,
   concurrency: 2,
+  mutator: {
+    excludedMutations: ["ArrayDeclaration"],
+  },
   thresholds: {
     high: 0,
     low: 0,

@@ -7,7 +7,7 @@ import { useUser } from "./useUser";
 
 const HOME_NOTIFICATION_LIMIT = 3;
 
-const ACTIVE_TRIP_PROGRESS: ReadonlySet<TripProgress> = new Set([
+const ACTIVE_TRIP_PROGRESS: ReadonlySet<TripProgress | undefined> = new Set([
   "STARTED",
   "RETURN_STARTED",
   "INSTITUTION_ARRIVAL",
@@ -17,7 +17,7 @@ const ACTIVE_TRIP_PROGRESS: ReadonlySet<TripProgress> = new Set([
 function isActiveTrip(trip: TripEntity): boolean {
   const currentProgress = trip.tripStatus.at(-1)?.progress;
 
-  return currentProgress !== undefined && ACTIVE_TRIP_PROGRESS.has(currentProgress);
+  return ACTIVE_TRIP_PROGRESS.has(currentProgress);
 }
 
 function selectHomeTrip(trips: TripEntity[]): TripEntity | null {
@@ -44,11 +44,9 @@ function useHome(expectedRole: UserRole) {
   const currentTrip = useMemo(() => selectHomeTrip(myTrips), [myTrips]);
 
   const loadHome = useCallback(
-    async (mode: "initial" | "refresh") => {
+    async (mode?: "refresh") => {
       if (mode === "refresh") {
         setIsRefreshing(true);
-      } else {
-        setHasLoaded(false);
       }
 
       try {
@@ -71,7 +69,7 @@ function useHome(expectedRole: UserRole) {
   );
 
   useEffect(() => {
-    void loadHome("initial");
+    void loadHome();
   }, [loadHome]);
 
   return {

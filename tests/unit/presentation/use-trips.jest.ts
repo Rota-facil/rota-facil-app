@@ -121,6 +121,11 @@ describe("useTrips", () => {
       await result.current.evaluateDriver("driver-1", { note: 1, feedback: "Não avaliado" });
     });
     expect(result.current.evaluation).not.toBeNull();
+    mockedTripService.evaluateDriver.mockRejectedValueOnce(new Error("Falha de avaliação"));
+    await act(async () => {
+      await result.current.evaluateDriver("driver-1", { note: 1, feedback: "Não avaliado" });
+    });
+    expect(result.current.evaluateDriverError).toBe("Falha de avaliação");
     mockedTripService.getMyTrips.mockRejectedValueOnce(new Error("Erro antes da limpeza"));
     await act(async () => {
       await result.current.loadMyTrips();

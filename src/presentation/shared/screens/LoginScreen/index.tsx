@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/hooks/useAuth";
 import EasyRouteLogo from "../../components/atoms/logo";
 import { LoginForm } from "../../components/organism/loginForm";
@@ -40,65 +40,63 @@ export default function LoginScreen() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView className="flex-1 bg-[#F7FBFC]" edges={["top", "bottom"]}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}
-          className="flex-1"
+    <SafeAreaView className="flex-1 bg-[#F7FBFC]" edges={["top", "bottom"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}
+        className="flex-1"
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: scrollBottomPadding }}
+          showsVerticalScrollIndicator={false}
         >
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: scrollBottomPadding }}
-            showsVerticalScrollIndicator={false}
-          >
-            <View>
-              <LinearGradient
-                colors={["#102A72", colors.primary, "#1565D8", colors.primaryGlow]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={{
-                  borderBottomLeftRadius: 26,
-                  borderBottomRightRadius: 26,
-                }}
-                className="h-56 px-5 py-6"
-              >
-                <View className="flex-row items-center">
-                  <EasyRouteLogo />
+          <View>
+            <LinearGradient
+              colors={["#102A72", colors.primary, "#1565D8", colors.primaryGlow]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{
+                borderBottomLeftRadius: 26,
+                borderBottomRightRadius: 26,
+              }}
+              className="h-56 px-5 py-6"
+            >
+              <View className="flex-row items-center">
+                <EasyRouteLogo />
 
-                  <View className="ml-3">
-                    <Text className="font-bold text-white text-lg">Rota Fácil</Text>
+                <View className="ml-3">
+                  <Text className="font-bold text-white text-lg">Rota Fácil</Text>
 
-                    <Text
-                      className="tracking-[3px] text-[10px]"
-                      style={{ color: "rgba(255,255,255,0.8)" }}
-                    >
-                      TRANSPORTE ESCOLAR
-                    </Text>
-                  </View>
-                </View>
-
-                <View className="mt-auto">
-                  <Text className="text-white text-3xl font-bold">Bem vindo de volta</Text>
-
-                  <Text className="mt-2" style={{ color: "rgba(255,255,255,0.85)" }}>
-                    Entre para acompanhar suas viagens.
+                  <Text
+                    className="tracking-[3px] text-[10px]"
+                    style={{ color: "rgba(255,255,255,0.8)" }}
+                  >
+                    TRANSPORTE ESCOLAR
                   </Text>
                 </View>
-              </LinearGradient>
-            </View>
+              </View>
 
-            <LoginForm
-              control={form.control}
-              loading={isLoading}
-              error={messageError}
-              onSubmit={form.handleSubmit(login)}
-              onGoogleLogin={loginWithGoogle}
-            />
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </SafeAreaProvider>
+              <View className="mt-auto">
+                <Text className="text-white text-3xl font-bold">Bem vindo de volta</Text>
+
+                <Text className="mt-2" style={{ color: "rgba(255,255,255,0.85)" }}>
+                  Entre para acompanhar suas viagens.
+                </Text>
+              </View>
+            </LinearGradient>
+          </View>
+
+          <LoginForm
+            control={form.control}
+            loading={isLoading}
+            error={messageError}
+            onSubmit={form.handleSubmit(login)}
+            onGoogleLogin={loginWithGoogle}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

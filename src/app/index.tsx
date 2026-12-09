@@ -1,5 +1,4 @@
 import { type Href, Redirect } from "expo-router";
-import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useSession } from "@/hooks/useSession";
 import OnboardingScreen from "../presentation/shared/screens/OverviewScreen";
 
@@ -21,11 +20,7 @@ const home: React.FC = () => {
     return <Redirect href="/(auth)/login" />;
   }
 
-  return (
-    <SafeAreaProvider>
-      <OnboardingScreen />
-    </SafeAreaProvider>
-  );
+  return <OnboardingScreen />;
 };
 
 export default home;

@@ -13,7 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/hooks/useAuth";
 import { usePrefecture } from "@/hooks/usePrefecture";
 import { RegisterForm } from "../../components/organism/registerForm";
@@ -62,66 +62,64 @@ function RegisterScreen() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView className="flex-1 bg-[#F7FBFC]" edges={["top", "bottom"]}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}
+    <SafeAreaView className="flex-1 bg-[#F7FBFC]" edges={["top", "bottom"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 24}
+        className="flex-1"
+      >
+        <LinearGradient
+          colors={["#EEF7FA", "#FDFBF6", "#EAF8F5"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           className="flex-1"
         >
-          <LinearGradient
-            colors={["#EEF7FA", "#FDFBF6", "#EAF8F5"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            className="flex-1"
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingBottom: scrollBottomPadding,
+              paddingHorizontal: 24,
+              paddingTop: 24,
+            }}
+            showsVerticalScrollIndicator={false}
           >
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="interactive"
-              contentContainerStyle={{
-                flexGrow: 1,
-                paddingBottom: scrollBottomPadding,
-                paddingHorizontal: 24,
-                paddingTop: 24,
-              }}
-              showsVerticalScrollIndicator={false}
-            >
-              <View className="flex-1 px-1 pb-2 pt-1">
-                <View className="mb-6 flex-row items-center gap-4">
-                  <TouchableOpacity
-                    activeOpacity={0.8}
-                    onPress={() => router.replace("/(auth)/login")}
-                    className="h-11 w-11 items-center justify-center rounded-full bg-white"
-                  >
-                    <MaterialIcons name="arrow-back" size={24} color={colors.textDefault} />
-                  </TouchableOpacity>
+            <View className="flex-1 px-1 pb-2 pt-1">
+              <View className="mb-6 flex-row items-center gap-4">
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => router.replace("/(auth)/login")}
+                  className="h-11 w-11 items-center justify-center rounded-full bg-white"
+                >
+                  <MaterialIcons name="arrow-back" size={24} color={colors.textDefault} />
+                </TouchableOpacity>
 
-                  <View className="h-11 w-11 items-center justify-center rounded-full bg-[#0D6BEE]">
-                    <MaterialIcons name="directions-bus" size={22} color="#FFFFFF" />
-                  </View>
+                <View className="h-11 w-11 items-center justify-center rounded-full bg-[#0D6BEE]">
+                  <MaterialIcons name="directions-bus" size={22} color="#FFFFFF" />
                 </View>
-
-                <View className="mb-6">
-                  <Text className="font-bold text-2xl text-[#051223]">Crie sua conta</Text>
-
-                  <Text className="mt-2 text-base text-[#5E6A7A]">Leva menos de 1 minuto.</Text>
-                </View>
-
-                <RegisterForm
-                  control={form.control}
-                  prefectures={prefectures}
-                  loading={isLoading}
-                  error={messageError}
-                  prefecturesLoading={prefecturesLoading}
-                  prefecturesError={error}
-                  onSubmit={form.handleSubmit(register)}
-                />
               </View>
-            </ScrollView>
-          </LinearGradient>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </SafeAreaProvider>
+
+              <View className="mb-6">
+                <Text className="font-bold text-2xl text-[#051223]">Crie sua conta</Text>
+
+                <Text className="mt-2 text-base text-[#5E6A7A]">Leva menos de 1 minuto.</Text>
+              </View>
+
+              <RegisterForm
+                control={form.control}
+                prefectures={prefectures}
+                loading={isLoading}
+                error={messageError}
+                prefecturesLoading={prefecturesLoading}
+                prefecturesError={error}
+                onSubmit={form.handleSubmit(register)}
+              />
+            </View>
+          </ScrollView>
+        </LinearGradient>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

@@ -28,7 +28,7 @@ instrumentação e configuração nativa não compensa para o smoke test inicial
 bun run e2e:smoke
 ```
 
-O comando executa `maestro/flows/smoke.yaml`. A configuração não altera `newArchEnabled` nem
+O comando executa `.maestro/flows/smoke.yaml`. A configuração não altera `newArchEnabled` nem
 instala o Maestro no bundle JavaScript.
 
 ## Smoke inicial
@@ -39,7 +39,14 @@ confirma a tela de autenticação. Ele não tenta autenticar contra backend real
 ## Limitações atuais
 
 - Ainda não há Development Build executada nesta sessão;
-- o comando não foi executado porque o binário Maestro e um dispositivo/emulador não estão disponíveis;
+- a execução local depende do binário Maestro e de um dispositivo/emulador;
 - os fluxos de login real, deep link Google, mapa, QR Code e permissões serão adicionados somente
   após o smoke de abertura passar;
 - relatórios, screenshots e vídeos não devem conter tokens, payloads privados ou dados do ambiente.
+
+## Expo Workflows
+
+O CI da Fase 3 está em `.eas/workflows/e2e-tests.yml`. A primeira versão usa apenas Android,
+o perfil `e2e-test`, gera um APK e executa os fluxos `.maestro/flows/*.yaml` usando o `build_id`.
+A execução é acionada pela label `run-e2e` em um Pull Request. iOS poderá ser adicionado depois,
+sem alterar os fluxos Android.

@@ -18,7 +18,7 @@
     "test": "jest --coverage",
     "test-ui-debug": "jest --ci --coverage=false",
     "test:unit": "bun run test-logic",
-    "e2e:smoke": "maestro test maestro/flows/smoke.yaml",
+    "e2e:smoke": "maestro test .maestro/flows/smoke.yaml",
     "updateSnapshots": "jest -u --coverage=false"
   },
   "engines": {

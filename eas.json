@@ -13,6 +13,14 @@
       "distribution": "internal",
       "environment": "development"
     },
+    "e2e-test": {
+      "extends": "base",
+      "withoutCredentials": true,
+      "android": {
+        "buildType": "apk",
+        "image": "latest"
+      }
+    },
     "preview": {
       "extends": "base",
       "distribution": "internal"

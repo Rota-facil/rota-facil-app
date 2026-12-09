@@ -34,7 +34,7 @@ const DocumentService = {
     const accessToken = await getRequiredAccessToken();
     const document = await DocumentRequest.uploadCnh(accessToken, file);
 
-    return mapDocumentForRole(document, "DRIVER");
+    return mapDocumentForRequiredKind(document, "CNH");
   },
 };
 
@@ -50,9 +50,16 @@ function mapDocumentForRole(
   document: Parameters<typeof Mapper.document.toEntity>[0],
   role: UserRole,
 ): UserDocumentEntity {
+  return mapDocumentForRequiredKind(document, getRequiredDocumentKind(role));
+}
+
+function mapDocumentForRequiredKind(
+  document: Parameters<typeof Mapper.document.toEntity>[0],
+  requiredKind: ReturnType<typeof getRequiredDocumentKind>,
+): UserDocumentEntity {
   const entity = Mapper.document.toEntity(document);
 
-  if (entity.kind !== getRequiredDocumentKind(role)) {
+  if (entity.kind !== requiredKind) {
     throw new HttpClientError("Resposta de documento incompatível com o perfil.");
   }
 

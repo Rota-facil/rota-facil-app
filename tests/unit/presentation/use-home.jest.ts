@@ -96,6 +96,72 @@ describe("useHome", () => {
     expect(loadNotifications).not.toHaveBeenCalled();
   });
 
+  it("não carrega dados dependentes quando não há usuário autenticado", async () => {
+    const loadUser = jest.fn<() => Promise<UserEntity | null>>().mockResolvedValue(null);
+    const loadMyTrips = jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([]);
+    const loadNotifications = jest.fn<() => Promise<unknown>>().mockResolvedValue(undefined);
+    mockedUseUser.mockReturnValue({
+      error: "Sessão indisponível",
+      isLoading: false,
+      loadUser,
+      user: null,
+    } as never);
+    mockedUseTrips.mockReturnValue({
+      error: "Falha de viagens",
+      isLoading: true,
+      loadMyTrips,
+      myTrips: [],
+    } as never);
+    mockedUseNotifications.mockReturnValue({
+      error: "Falha de avisos",
+      isLoading: true,
+      loadNotifications,
+      notifications: [{ id: "notification-1" }],
+    } as never);
+
+    const { result } = await renderHook(() => useHome("STUDENT"));
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    expect(result.current.error).toBe("Sessão indisponível");
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.isNotificationsLoading).toBe(true);
+    expect(result.current.notificationsError).toBe("Falha de avisos");
+    expect(result.current.notifications).toEqual([{ id: "notification-1" }]);
+    expect(loadMyTrips).not.toHaveBeenCalled();
+    expect(loadNotifications).not.toHaveBeenCalled();
+  });
+
+  it("expõe o erro de viagens quando o usuário está válido e a carga falha", async () => {
+    const loadUser = jest.fn<() => Promise<UserEntity | null>>().mockResolvedValue(user);
+    const loadMyTrips = jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([]);
+    const loadNotifications = jest.fn<() => Promise<unknown>>().mockResolvedValue(undefined);
+    mockedUseUser.mockReturnValue({
+      error: null,
+      isLoading: false,
+      loadUser,
+      user,
+    } as never);
+    mockedUseTrips.mockReturnValue({
+      error: "Falha de viagens",
+      isLoading: false,
+      loadMyTrips,
+      myTrips: [],
+    } as never);
+    mockedUseNotifications.mockReturnValue({
+      error: null,
+      isLoading: false,
+      loadNotifications,
+      notifications: [],
+    } as never);
+
+    const { result } = await renderHook(() => useHome("STUDENT"));
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    expect(result.current.error).toBe("Falha de viagens");
+    expect(loadMyTrips).toHaveBeenCalledTimes(1);
+    expect(loadNotifications).toHaveBeenCalledWith({ page: 0, size: 3 });
+  });
+
   it("executa reload no modo refresh e preserva o estado de carregamento", async () => {
     const loadUser = jest.fn<() => Promise<UserEntity | null>>().mockResolvedValue(user);
     const loadMyTrips = jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([]);

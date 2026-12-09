@@ -19,6 +19,7 @@
     "test-ui-debug": "jest --ci --coverage=false",
     "test:unit": "bun run test-logic",
     "mutation:quick": "stryker run stryker.quick.config.js",
+    "mutation:hooks": "stryker run stryker.hooks.config.js",
     "mutation:full": "stryker run stryker.config.js",
     "mutation:report": "bun run mutation:full",
     "e2e:smoke": "maestro test .maestro/flows/smoke.yaml",

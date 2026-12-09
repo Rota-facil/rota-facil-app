@@ -6,7 +6,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { QR_CODE_TYPES } from "@/core/entity/qrCodeEntity";
 import { useDriverTrips } from "@/hooks/useDriverTrips";
 import { useHome } from "@/hooks/useHome";
-import { MapDemoButton } from "@/presentation/shared/components/molecules/mapDemoButton";
 import { HomeNotifications } from "@/presentation/shared/components/organisms/homeNotifications";
 import { colors } from "@/presentation/shared/styles/colors";
 import { TAB_SCREEN_SCROLL_BOTTOM_PADDING } from "@/presentation/shared/styles/layout";
@@ -155,8 +154,6 @@ function StudentHomeScreen() {
               onOpenMap={() => router.push("/(private)/students/map")}
             />
           )}
-
-          <MapDemoButton onPress={() => router.push("/(private)/map-demo" as Href)} />
 
           <HomeNotifications
             notifications={notifications}

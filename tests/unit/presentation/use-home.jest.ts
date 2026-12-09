@@ -107,6 +107,31 @@ describe("useHome", () => {
     expect(result.current.currentTrip).toBe(tripWithoutStatus);
   });
 
+  it("recalcula a viagem atual quando a lista muda", async () => {
+    const firstTrip = { id: "first-trip", tripStatus: [] } as unknown as TripEntity;
+    const secondTrip = { id: "second-trip", tripStatus: [] } as unknown as TripEntity;
+    mockedUseTrips.mockReturnValue({
+      error: null,
+      isLoading: false,
+      loadMyTrips: jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([firstTrip]),
+      myTrips: [firstTrip],
+    } as never);
+    const { result, rerender } = await renderHook(() => useHome("STUDENT"));
+
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+    mockedUseTrips.mockReturnValue({
+      error: null,
+      isLoading: false,
+      loadMyTrips: jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([secondTrip]),
+      myTrips: [secondTrip],
+    } as never);
+    await act(async () => {
+      rerender({});
+    });
+
+    expect(result.current.currentTrip).toBe(secondTrip);
+  });
+
   it("mantém a Home em carregamento enquanto a carga inicial está pendente", async () => {
     let resolveUser: ((value: UserEntity) => void) | undefined;
     const loadUser = jest.fn<() => Promise<UserEntity | null>>().mockReturnValue(
@@ -288,5 +313,54 @@ describe("useHome", () => {
       await refresh;
     });
     expect(result.current.isRefreshing).toBe(false);
+  });
+
+  it("reinicia a carga quando o papel esperado muda", async () => {
+    const driver = { id: "driver-1", role: "DRIVER" } as UserEntity;
+    let resolveDriver: ((value: UserEntity) => void) | undefined;
+    const loadUser = jest
+      .fn<() => Promise<UserEntity | null>>()
+      .mockResolvedValueOnce(user)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveDriver = resolve;
+        }),
+      );
+    const loadMyTrips = jest.fn<() => Promise<TripEntity[]>>().mockResolvedValue([]);
+    const loadNotifications = jest.fn<() => Promise<unknown>>().mockResolvedValue(undefined);
+    mockedUseUser.mockReturnValue({ error: null, isLoading: false, loadUser, user } as never);
+    mockedUseTrips.mockReturnValue({
+      error: null,
+      isLoading: false,
+      loadMyTrips,
+      myTrips: [],
+    } as never);
+    mockedUseNotifications.mockReturnValue({
+      error: null,
+      isLoading: false,
+      loadNotifications,
+      notifications: [],
+    } as never);
+
+    const { result, rerender } = await renderHook(
+      ({ role }: { role: "STUDENT" | "DRIVER" }) => useHome(role),
+      {
+        initialProps: { role: "STUDENT" },
+      },
+    );
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    await act(async () => {
+      rerender({ role: "DRIVER" });
+    });
+    expect(result.current.hasLoaded).toBe(false);
+    expect(loadUser).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      resolveDriver?.(driver);
+    });
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+    expect(loadMyTrips).toHaveBeenCalledTimes(2);
+    expect(loadNotifications).toHaveBeenCalledTimes(2);
   });
 });

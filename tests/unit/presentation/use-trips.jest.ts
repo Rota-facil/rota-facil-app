@@ -113,11 +113,19 @@ describe("useTrips", () => {
     expect(result.current.trips).toEqual(trips);
     expect(result.current.myTrips).toEqual(trips);
 
-    mockedTripService.evaluateDriver.mockRejectedValue({ status: 422 });
+    mockedTripService.evaluateDriver.mockResolvedValue({
+      note: 5,
+      feedback: "Pontual",
+    } as EvaluationEntity);
     await act(async () => {
       await result.current.evaluateDriver("driver-1", { note: 1, feedback: "Não avaliado" });
     });
-    expect(result.current.evaluateDriverError).toBe("Não foi possível avaliar o motorista.");
+    expect(result.current.evaluation).not.toBeNull();
+    mockedTripService.getMyTrips.mockRejectedValueOnce(new Error("Erro antes da limpeza"));
+    await act(async () => {
+      await result.current.loadMyTrips();
+    });
+    expect(result.current.error).toBe("Erro antes da limpeza");
 
     await act(async () => result.current.clearTrips());
     expect(result.current.myTrips).toEqual([]);
@@ -158,6 +166,28 @@ describe("useTrips", () => {
     });
     expect(result.current.error).toBe("Não foi possível executar a ação da viagem.");
     expect(mockedHandleError).toHaveBeenCalledWith({ status: 503 });
+  });
+
+  it("mantém loading durante minhas viagens pendentes", async () => {
+    let resolveTrips: ((value: TripEntity[]) => void) | undefined;
+    mockedTripService.getMyTrips.mockReturnValue(
+      new Promise((resolve) => {
+        resolveTrips = resolve;
+      }),
+    );
+    const { result } = await renderHook(() => useTrips());
+
+    let request: Promise<TripEntity[] | null> | undefined;
+    await act(async () => {
+      request = result.current.loadMyTrips();
+    });
+    expect(result.current.isLoading).toBe(true);
+
+    await act(async () => {
+      resolveTrips?.([]);
+      await request;
+    });
+    expect(result.current.isLoading).toBe(false);
   });
 
   it("trata falhas ao carregar minhas viagens e o detalhe da viagem", async () => {
@@ -354,6 +384,18 @@ describe("useTrips", () => {
     expect(result.current.isLoading).toBe(false);
   });
 
+  it("retorna falso quando a saída da viagem falha", async () => {
+    mockedTripService.exitTrip.mockRejectedValue(new Error("Saída recusada"));
+    const { result } = await renderHook(() => useTrips());
+    let response = true;
+
+    await act(async () => {
+      response = await result.current.exitTrip("trip-1");
+    });
+
+    expect(response).toBe(false);
+  });
+
   it("converte falha ao carregar a lista paginada em erro", async () => {
     mockedTripService.getTrips.mockRejectedValue(new Error("Falha ao listar viagens"));
     const { result } = await renderHook(() => useTrips());
@@ -405,6 +447,18 @@ describe("useTrips", () => {
       await result.current.checkInTrip("trip-1");
     });
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it("expõe o bloqueio quando o check-in é a primeira ação sensível", async () => {
+    const { result } = await renderHook(() => useTrips({ canPerformSensitiveActions: false }));
+
+    await act(async () => {
+      await result.current.checkInTrip("trip-1");
+    });
+
+    expect(result.current.error).toBe(
+      "Envie e aguarde a aprovação do documento obrigatório antes de continuar.",
+    );
   });
 
   it("atualiza a participação e encerra a viagem", async () => {
@@ -655,6 +709,7 @@ describe("useTrips", () => {
     });
     expect(result.current.error).toBe("Não foi possível avaliar o motorista.");
     expect(result.current.evaluateDriverError).toBe("Não foi possível avaliar o motorista.");
+    expect(mockedHandleError).toHaveBeenCalledTimes(1);
 
     await act(async () => result.current.clearTrip());
     expect(result.current.error).toBeNull();

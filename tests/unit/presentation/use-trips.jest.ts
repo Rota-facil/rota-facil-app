@@ -28,7 +28,11 @@ jest.mock("@/core/service/storageService", () => ({
   StorageService: { save: jest.fn() },
 }));
 
-jest.mock("@/errors/handleError", () => ({ handleError: jest.fn() }));
+const mockedHandleError = jest.fn();
+
+jest.mock("@/errors/handleError", () => ({
+  handleError: (error: unknown) => mockedHandleError(error),
+}));
 
 const mockedTripService = jest.mocked(TripService);
 const mockedLocation = jest.mocked(LocationTrackingService);
@@ -59,6 +63,13 @@ describe("useTrips", () => {
     mockedTripService.getTrip.mockResolvedValue(trip);
     const { result } = await renderHook(() => useTrips());
 
+    expect(result.current.trips).toEqual([]);
+    expect(result.current.myTrips).toEqual([]);
+    expect(result.current.trip).toBeNull();
+    expect(result.current.tripUser).toBeNull();
+    expect(result.current.evaluation).toBeNull();
+    expect(result.current.isLoading).toBe(false);
+
     await act(async () => {
       await result.current.loadTrips({ page: 0, size: 10 });
       await result.current.loadTrip(trip.id);
@@ -69,21 +80,94 @@ describe("useTrips", () => {
     expect(result.current.trip).toBe(trip);
     expect(mockedStorage.save).toHaveBeenCalledWith("last-accessed-trip-id", trip.id);
     expect(result.current.error).toBeNull();
+
+    mockedTripService.getTrips.mockRejectedValue(new Error("Falha transitória"));
+    await act(async () => {
+      await result.current.loadTrips();
+    });
+    expect(result.current.error).toBe("Falha transitória");
+
+    mockedTripService.getTrips.mockResolvedValue(page);
+    await act(async () => {
+      await result.current.loadTrips();
+    });
+    expect(result.current.error).toBeNull();
   });
 
   it("carrega minhas viagens e limpa o estado ao solicitar clearTrips", async () => {
     const trips = [{ id: "trip-1" }] as TripEntity[];
+    const page = {
+      content: trips,
+      page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+    } as TripPageResultEntity;
+    mockedTripService.getTrips.mockResolvedValue(page);
     mockedTripService.getMyTrips.mockResolvedValue(trips);
     const { result } = await renderHook(() => useTrips());
 
     await act(async () => {
+      await result.current.loadTrips();
       await result.current.loadMyTrips();
     });
+    expect(result.current.trips).toEqual(trips);
     expect(result.current.myTrips).toEqual(trips);
 
     await act(async () => result.current.clearTrips());
     expect(result.current.myTrips).toEqual([]);
+    expect(result.current.trips).toEqual([]);
     expect(result.current.tripsPage).toBeNull();
+  });
+
+  it("mantém loading durante listagem pendente e trata falha sem mensagem", async () => {
+    let resolveTrips: ((value: TripPageResultEntity) => void) | undefined;
+    mockedTripService.getTrips.mockReturnValue(
+      new Promise((resolve) => {
+        resolveTrips = resolve;
+      }),
+    );
+    const { result } = await renderHook(() => useTrips());
+
+    let request: Promise<TripPageResultEntity | null> | undefined;
+    await act(async () => {
+      request = result.current.loadTrips();
+    });
+    expect(result.current.isLoading).toBe(true);
+
+    await act(async () => {
+      resolveTrips?.({
+        content: [],
+        page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+      });
+      await request;
+    });
+    expect(result.current.isLoading).toBe(false);
+
+    mockedTripService.getTrips.mockRejectedValue({ status: 503 });
+    await act(async () => {
+      await result.current.loadTrips();
+    });
+    expect(result.current.error).toBe("Não foi possível executar a ação da viagem.");
+    expect(mockedHandleError).toHaveBeenCalledWith({ status: 503 });
+  });
+
+  it("trata falhas ao carregar minhas viagens e o detalhe da viagem", async () => {
+    mockedTripService.getMyTrips.mockRejectedValue({ status: 503 });
+    mockedTripService.getTrip.mockRejectedValue({ status: 404 });
+    const { result } = await renderHook(() => useTrips());
+
+    await act(async () => {
+      await result.current.loadMyTrips();
+      await result.current.loadTrip("trip-1");
+    });
+
+    expect(result.current.error).toBe("Não foi possível executar a ação da viagem.");
+    expect(result.current.isLoading).toBe(false);
+    expect(mockedHandleError).toHaveBeenCalledTimes(2);
+
+    mockedTripService.getMyTrips.mockResolvedValue([]);
+    await act(async () => {
+      await result.current.loadMyTrips();
+    });
+    expect(result.current.error).toBeNull();
   });
 
   it("faz check-in usando a localização atual", async () => {
@@ -147,6 +231,7 @@ describe("useTrips", () => {
     expect(mockedLocation.getCurrentLocation).not.toHaveBeenCalled();
     expect(mockedTripService.checkInTrip).not.toHaveBeenCalled();
     expect(result.current.tripUser).toBeNull();
+    expect(result.current.isLoading).toBe(false);
   });
 
   it("atualiza a participação e encerra a viagem", async () => {
@@ -171,19 +256,82 @@ describe("useTrips", () => {
     expect(result.current.tripUser).toBeNull();
   });
 
+  it("converte falhas de entrada, saída e check-in em erro público", async () => {
+    const error = new Error("Operação recusada");
+    mockedTripService.joinTrip.mockRejectedValue(error);
+    mockedTripService.exitTrip.mockRejectedValue(error);
+    mockedLocation.getCurrentLocation.mockRejectedValue(error);
+    const { result } = await renderHook(() => useTrips());
+
+    await act(async () => {
+      await result.current.joinTrip("trip-1", {
+        boardPointId: "board-1",
+        going: true,
+        institutionId: "institution-1",
+        returning: true,
+      });
+      await result.current.exitTrip("trip-1");
+      await result.current.checkInTrip("trip-1");
+    });
+
+    expect(result.current.error).toBe("Operação recusada");
+    expect(result.current.isLoading).toBe(false);
+    expect(mockedHandleError).toHaveBeenCalledTimes(3);
+
+    mockedTripService.checkInTrip.mockResolvedValue(undefined);
+    mockedLocation.getCurrentLocation.mockResolvedValue({
+      accuracy: null,
+      altitude: null,
+      heading: null,
+      latitude: -3.73,
+      longitude: -38.52,
+      speed: null,
+      timestamp: 1,
+    });
+    await act(async () => {
+      await result.current.checkInTrip("trip-1");
+    });
+    expect(result.current.error).toBeNull();
+  });
+
   it("registra a avaliação do motorista e limpa o estado da viagem", async () => {
     const evaluation = { note: 5, feedback: "Pontual" } as EvaluationEntity;
+    const tripUser = { id: "participation-1" } as TripUserEntity;
+    mockedTripService.joinTrip.mockResolvedValue(tripUser);
     mockedTripService.evaluateDriver.mockResolvedValue(evaluation);
     const { result } = await renderHook(() => useTrips());
 
     await act(async () => {
+      await result.current.joinTrip("trip-1", {
+        boardPointId: "board-1",
+        going: true,
+        institutionId: "institution-1",
+        returning: true,
+      });
       await result.current.evaluateDriver("driver-1", { note: 5, feedback: "Pontual" });
     });
     expect(result.current.evaluation).toBe(evaluation);
+    expect(result.current.tripUser).toBe(tripUser);
     expect(result.current.evaluateDriverError).toBeNull();
 
     await act(async () => result.current.clearTrip());
     expect(result.current.evaluation).toBeNull();
+    expect(result.current.tripUser).toBeNull();
+    expect(result.current.evaluateDriverError).toBeNull();
+  });
+
+  it("expõe falha ao avaliar o motorista e limpa os erros ao limpar a viagem", async () => {
+    mockedTripService.evaluateDriver.mockRejectedValue({ status: 422 });
+    const { result } = await renderHook(() => useTrips());
+
+    await act(async () => {
+      await result.current.evaluateDriver("driver-1", { note: 1, feedback: "Não avaliado" });
+    });
+    expect(result.current.error).toBe("Não foi possível avaliar o motorista.");
+    expect(result.current.evaluateDriverError).toBe("Não foi possível avaliar o motorista.");
+
+    await act(async () => result.current.clearTrip());
+    expect(result.current.error).toBeNull();
     expect(result.current.evaluateDriverError).toBeNull();
   });
 });

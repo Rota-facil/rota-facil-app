@@ -1,5 +1,6 @@
 import { type Href, Redirect } from "expo-router";
 import { useSession } from "@/hooks/useSession";
+import AppLoadingScreen from "../presentation/shared/screens/AppLoadingScreen";
 import OnboardingScreen from "../presentation/shared/screens/OverviewScreen";
 
 const privateRoute = "/(private)" as Href;
@@ -8,8 +9,7 @@ const home: React.FC = () => {
   const { loading, session, firstAccess } = useSession();
 
   if (loading) {
-    // lembrete de criar uma tela de loading com o ônibus do rota fácil
-    return null;
+    return <AppLoadingScreen />;
   }
 
   if (session) {

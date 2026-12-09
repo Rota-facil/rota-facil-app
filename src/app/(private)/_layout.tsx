@@ -39,6 +39,7 @@ function PrivateLayout() {
     <DocumentEligibilityProvider>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="documents" options={{ animation: "none" }} />
+        <Stack.Screen name="map-demo" options={{ animation: "slide_from_right" }} />
       </Stack>
       <PrivateRouteGuard />
     </DocumentEligibilityProvider>

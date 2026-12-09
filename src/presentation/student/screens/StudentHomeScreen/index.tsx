@@ -156,7 +156,7 @@ function StudentHomeScreen() {
             />
           )}
 
-          <MapDemoButton />
+          <MapDemoButton onPress={() => router.push("/(private)/map-demo" as Href)} />
 
           <HomeNotifications
             notifications={notifications}

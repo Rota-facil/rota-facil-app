@@ -116,6 +116,39 @@ describe("useTrips", () => {
     expect(result.current.isLoading).toBe(false);
   });
 
+  it("converte falha ao carregar a lista paginada em erro", async () => {
+    mockedTripService.getTrips.mockRejectedValue(new Error("Falha ao listar viagens"));
+    const { result } = await renderHook(() => useTrips());
+
+    let response: TripPageResultEntity | null = null;
+    await act(async () => {
+      response = await result.current.loadTrips({ page: 0, size: 10 });
+    });
+
+    expect(response).toBeNull();
+    expect(result.current.error).toBe("Falha ao listar viagens");
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("bloqueia entrada e check-in quando os documentos não estão elegíveis", async () => {
+    const { result } = await renderHook(() => useTrips({ canPerformSensitiveActions: false }));
+
+    await act(async () => {
+      await result.current.joinTrip("trip-1", {
+        boardPointId: "board-1",
+        going: true,
+        institutionId: "institution-1",
+        returning: true,
+      });
+      await result.current.checkInTrip("trip-1");
+    });
+
+    expect(mockedTripService.joinTrip).not.toHaveBeenCalled();
+    expect(mockedLocation.getCurrentLocation).not.toHaveBeenCalled();
+    expect(mockedTripService.checkInTrip).not.toHaveBeenCalled();
+    expect(result.current.tripUser).toBeNull();
+  });
+
   it("atualiza a participação e encerra a viagem", async () => {
     const tripUser = { id: "participation-1" } as TripUserEntity;
     mockedTripService.joinTrip.mockResolvedValue(tripUser);
@@ -136,5 +169,21 @@ describe("useTrips", () => {
       await result.current.exitTrip("trip-1");
     });
     expect(result.current.tripUser).toBeNull();
+  });
+
+  it("registra a avaliação do motorista e limpa o estado da viagem", async () => {
+    const evaluation = { note: 5, feedback: "Pontual" } as EvaluationEntity;
+    mockedTripService.evaluateDriver.mockResolvedValue(evaluation);
+    const { result } = await renderHook(() => useTrips());
+
+    await act(async () => {
+      await result.current.evaluateDriver("driver-1", { note: 5, feedback: "Pontual" });
+    });
+    expect(result.current.evaluation).toBe(evaluation);
+    expect(result.current.evaluateDriverError).toBeNull();
+
+    await act(async () => result.current.clearTrip());
+    expect(result.current.evaluation).toBeNull();
+    expect(result.current.evaluateDriverError).toBeNull();
   });
 });

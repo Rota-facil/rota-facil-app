@@ -59,6 +59,8 @@ describe("useDriverTrips", () => {
     mockedTracking.getStatus.mockResolvedValue({ isRegistered: false, status: "idle" });
     mockedTracking.start.mockResolvedValue({ isRegistered: true, status: "tracking" });
     mockedTracking.stop.mockResolvedValue({ isRegistered: false, status: "idle" });
+    mockedTripService.initTrip.mockResolvedValue({ id: "trip-default" } as TripEntity);
+    mockedTripService.initTripReturn.mockResolvedValue({ id: "trip-default" } as TripEntity);
   });
 
   it("inicia a viagem com localização e começa o rastreamento", async () => {
@@ -111,6 +113,63 @@ describe("useDriverTrips", () => {
     expect(response).toBeNull();
     expect(mockedTripService.initTrip).not.toHaveBeenCalled();
     expect(result.current.initTripError).toContain("configurações");
+  });
+
+  it("diferencia serviços desativados e permissões que ainda podem ser solicitadas", async () => {
+    mockedPermission.requestTripStartPermission.mockResolvedValueOnce({
+      servicesEnabled: false,
+      foreground: "granted",
+      background: "granted",
+      canAskForeground: true,
+      canAskBackground: true,
+    });
+    const first = await renderHook(() => useDriverTrips());
+    await act(async () => {
+      await first.result.current.initTrip("trip-1");
+    });
+    expect(first.result.current.initTripError).toContain("Ative a localização");
+
+    mockedPermission.requestTripStartPermission.mockResolvedValueOnce({
+      servicesEnabled: true,
+      foreground: "denied",
+      background: "granted",
+      canAskForeground: true,
+      canAskBackground: true,
+    });
+    const second = await renderHook(() => useDriverTrips());
+    await act(async () => {
+      await second.result.current.initTrip("trip-1");
+    });
+    expect(second.result.current.initTripError).toContain("Permita a localização enquanto usa");
+
+    mockedPermission.requestTripStartPermission.mockResolvedValueOnce({
+      servicesEnabled: true,
+      foreground: "granted",
+      background: "denied",
+      canAskForeground: true,
+      canAskBackground: true,
+    });
+    const third = await renderHook(() => useDriverTrips());
+    await act(async () => {
+      await third.result.current.initTrip("trip-1");
+    });
+    expect(third.result.current.initTripError).toContain("segundo plano");
+  });
+
+  it("traduz estados indisponível, erro e idle do rastreamento", async () => {
+    mockedTracking.start.mockResolvedValueOnce({ isRegistered: false, status: "unavailable" });
+    const unavailable = await renderHook(() => useDriverTrips());
+    await act(async () => {
+      await unavailable.result.current.initTrip("trip-1");
+    });
+    expect(unavailable.result.current.initTripError).toContain("indisponível");
+
+    mockedTracking.start.mockResolvedValueOnce({ isRegistered: false, status: "error" });
+    const failed = await renderHook(() => useDriverTrips());
+    await act(async () => {
+      await failed.result.current.initTrip("trip-1");
+    });
+    expect(failed.result.current.initTripError).toContain("rastreamento");
   });
 
   it("interrompe o rastreamento iniciado quando o retorno falha", async () => {

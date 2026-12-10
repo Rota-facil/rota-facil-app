@@ -7,6 +7,9 @@ const mockLoadUser = jest.fn<() => Promise<UserEntity | null>>();
 const mockInitTrip = jest.fn<() => Promise<TripEntity | null>>();
 const mockInitTripReturn = jest.fn<() => Promise<TripEntity | null>>();
 const mockCancelTrip = jest.fn<() => Promise<TripEntity | null>>();
+const mockEvaluateStudent = jest
+  .fn<() => Promise<{ id: string }>>()
+  .mockResolvedValue({ id: "evaluation-1" });
 
 jest.mock("@expo/vector-icons", () => ({ MaterialIcons: () => null }));
 jest.mock("expo-router", () => ({
@@ -36,15 +39,31 @@ jest.mock("@/hooks/useDriverTrips", () => ({
   useDriverTrips: () => ({
     cancelTrip: mockCancelTrip,
     cancelTripError: null,
-    evaluateStudent: jest.fn(),
+    evaluateStudent: mockEvaluateStudent,
     evaluateStudentError: null,
     initTrip: mockInitTrip,
     initTripError: null,
     initTripReturn: mockInitTripReturn,
     isLoading: false,
     loadTripStudents: mockLoadTripStudents,
-    students: [],
+    students: [
+      {
+        id: "student-1",
+        institutionName: "Escola",
+        user: { email: "ana@test.com", id: "student-1", name: "Ana" },
+      },
+    ],
   }),
+}));
+jest.mock("@/presentation/shared/components/templates/tripDetailsTemplate/utils", () => ({
+  getTripDetailsPermissions: jest.fn(() => ({
+    canCancelTrip: true,
+    canOpenNavigation: true,
+    canRateStudents: true,
+    canShowCheckInQrCode: true,
+    canStartTrip: true,
+  })),
+  isTripWaitingReturn: jest.fn(() => false),
 }));
 jest.mock("@/hooks/useUser", () => ({
   useUser: () => ({
@@ -81,6 +100,7 @@ jest.mock("@/presentation/shared/components/templates/tripDetailsTemplate", () =
       onRefresh: () => void;
       onRetry: () => void;
       onEvaluateStudent?: (student: SimpleTripUserEntity) => void;
+      students?: SimpleTripUserEntity[];
       roleActions?: React.ReactNode;
     }) => (
       <View>
@@ -94,6 +114,11 @@ jest.mock("@/presentation/shared/components/templates/tripDetailsTemplate", () =
           <Text>retry</Text>
         </Pressable>
         {props.roleActions}
+        {props.students?.map((student) => (
+          <Pressable key={student.id} onPress={() => props.onEvaluateStudent?.(student)}>
+            <Text>evaluate {student.user.name}</Text>
+          </Pressable>
+        ))}
       </View>
     ),
   };
@@ -113,6 +138,11 @@ const trip = {
   tripStatus: [{ progress: "STARTED" }],
 } as unknown as TripEntity;
 const user = { id: "driver-1", role: "DRIVER" } as UserEntity;
+const student = {
+  id: "student-1",
+  institutionName: "Escola",
+  user: { email: "ana@test.com", id: "student-1", name: "Ana" },
+} as SimpleTripUserEntity;
 
 describe("DriverTripDetailsScreen", () => {
   beforeEach(() => {
@@ -123,6 +153,7 @@ describe("DriverTripDetailsScreen", () => {
     mockInitTrip.mockResolvedValue(trip);
     mockInitTripReturn.mockResolvedValue(trip);
     mockCancelTrip.mockResolvedValue(trip);
+    mockEvaluateStudent.mockClear();
   });
 
   it("carrega, navega, atualiza e expõe operações do motorista", async () => {
@@ -136,5 +167,34 @@ describe("DriverTripDetailsScreen", () => {
     expect(mockRouter.back).toHaveBeenCalled();
     expect(mockRouter.push).toHaveBeenCalledWith("/(private)/driver/map");
     expect(view.getByText("QR Code de check-in")).toBeTruthy();
+  });
+
+  it("inicia, cancela com justificativa e avalia um aluno", async () => {
+    mockLoadTripStudents.mockResolvedValue([student]);
+    const view = await render(<DriverTripDetailsScreen tripId="trip-1" />);
+    await waitFor(() => expect(view.getByText("Iniciar viagem")).toBeTruthy());
+    await fireEvent.press(view.getByText("Iniciar viagem"));
+    await waitFor(() => expect(mockInitTrip).toHaveBeenCalledWith("trip-1"));
+
+    await fireEvent.press(view.getByText("Cancelar viagem"));
+    const cancellationReason =
+      "Problema mecânico no veículo impede a execução segura da viagem hoje";
+    await fireEvent.changeText(view.getByPlaceholderText(/Problema mecânico/), cancellationReason);
+    await fireEvent.press(view.getByText("Confirmar"));
+    await waitFor(() =>
+      expect(mockCancelTrip).toHaveBeenCalledWith("trip-1", {
+        reasonOfCancellation: cancellationReason,
+      }),
+    );
+
+    await fireEvent.press(view.getByText("evaluate Ana"));
+    await fireEvent.press(view.getByLabelText("Selecionar nota 5"));
+    await fireEvent.press(view.getByText("Enviar avaliação"));
+    await waitFor(() =>
+      expect(mockEvaluateStudent).toHaveBeenCalledWith("student-1", {
+        feedback: "",
+        note: 5,
+      }),
+    );
   });
 });

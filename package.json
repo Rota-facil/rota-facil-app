@@ -17,6 +17,7 @@
     "test-full": "bun run test-logic && bun run test-ui",
     "test": "jest --coverage",
     "test-ui-debug": "jest --ci --coverage=false",
+    "coverage:check": "bun scripts/check-coverage.ts --threshold=85 --lcov=coverage/lcov.info --lcov=coverage/bun/lcov.info",
     "test:unit": "bun run test-logic",
     "mutation:quick": "stryker run stryker.quick.config.js",
     "mutation:hooks": "stryker run stryker.hooks.config.js",

@@ -106,4 +106,34 @@ describe("useTripMap", () => {
     expect(result.current.isLoading).toBe(false);
     unmount();
   });
+
+  it("mantém o mapa sem polilinha quando o roteamento retorna vazio", async () => {
+    const trip = createTrip("trip-1");
+    mockedTripService.getMyTrips.mockResolvedValue([trip]);
+    mockedTripService.getTrip.mockResolvedValue(trip);
+    mockedRouting.calculateRoute.mockResolvedValue(null);
+    const { result, unmount } = await renderHook(() => useTripMap());
+
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    expect(result.current.viewModel?.routePolylineCoordinates).toEqual([]);
+    expect(result.current.error).toBeNull();
+    unmount();
+  });
+
+  it("recupera falha de rota e erro ao ler o último identificador", async () => {
+    const trip = createTrip("trip-1");
+    mockedTripService.getMyTrips.mockResolvedValue([trip]);
+    mockedTripService.getTrip.mockResolvedValue(trip);
+    mockedStorage.get.mockRejectedValue(new Error("Falha no storage"));
+    mockedStorage.save.mockRejectedValue(new Error("Falha ao salvar"));
+    mockedRouting.calculateRoute.mockRejectedValue(new Error("OSRM indisponível"));
+    const { result, unmount } = await renderHook(() => useTripMap());
+
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+
+    expect(result.current.viewModel?.trip).toBe(trip);
+    expect(result.current.error).toBeNull();
+    unmount();
+  });
 });

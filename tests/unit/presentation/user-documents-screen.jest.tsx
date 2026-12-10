@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { fireEvent, render } from "@testing-library/react-native";
+import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import type { UploadFileEntity } from "@/core/entity/uploadFileEntity";
@@ -19,7 +20,7 @@ jest.mock("expo-linear-gradient", () => ({
 }));
 
 jest.mock("expo-router", () => ({
-  router: { navigate: jest.fn() },
+  router: { navigate: jest.fn(), replace: jest.fn() },
   useFocusEffect: jest.fn(),
 }));
 
@@ -38,6 +39,7 @@ jest.mock("@/presentation/shared/hooks/useUploadFilePicker", () => ({
 const mockedUseUser = jest.mocked(useUser);
 const mockedUseUserDocuments = jest.mocked(useUserDocuments);
 const mockedUseUploadFilePicker = jest.mocked(useUploadFilePicker);
+const mockedRouter = jest.mocked(router);
 
 const user: UserEntity = {
   active: true,
@@ -182,5 +184,18 @@ describe("UserDocumentsScreen", () => {
     expect(openURL).toHaveBeenCalledWith(document.url);
     canOpenURL.mockRestore();
     openURL.mockRestore();
+  });
+
+  it("trata documento de motorista, retry e falha ao abrir o arquivo", async () => {
+    const driver = { ...user, role: "DRIVER" } as UserEntity;
+    configureScreen({ document, uploadError: "Falha no envio" }, driver);
+    const { getByText, getByLabelText } = await render(<UserDocumentsScreen />);
+    const canOpenURL = jest.spyOn(Linking, "canOpenURL").mockResolvedValue(false);
+    await fireEvent.press(getByText("Substituir documento"));
+    await fireEvent.press(getByText("Abrir documento"));
+    await fireEvent.press(getByLabelText("Voltar para o perfil"));
+    expect(canOpenURL).toHaveBeenCalled();
+    expect(mockedRouter.replace).toHaveBeenCalledWith("/(private)/driver/profile");
+    canOpenURL.mockRestore();
   });
 });

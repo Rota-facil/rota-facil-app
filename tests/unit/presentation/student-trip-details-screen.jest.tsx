@@ -183,4 +183,31 @@ describe("StudentTripDetailsScreen", () => {
     await waitFor(() => expect(mockExitTrip).toHaveBeenCalledWith("trip-1"));
     expect(mockRouter.push).toHaveBeenCalled();
   });
+
+  it("abre o modal e envia avaliação do motorista após selecionar a nota", async () => {
+    const user = {
+      email: "ana@test.com",
+      id: "user-1",
+      name: "Ana",
+      role: "STUDENT",
+      score: 4,
+    } as UserEntity;
+    mockLoadMyTrips.mockResolvedValue([trip]);
+    mockUseUser.mockReturnValue({
+      isLoading: false,
+      loadUser: mockLoadUser,
+      user,
+    } as unknown as ReturnType<typeof useUser>);
+
+    const view = await render(<StudentTripDetailsScreen tripId="trip-1" />);
+    await waitFor(() => expect(view.getByText("Avaliar motorista")).toBeTruthy());
+    await fireEvent.press(view.getByText("Avaliar motorista"));
+    await fireEvent.press(view.getByText("Enviar avaliação"));
+    expect(view.getByText("Selecione uma nota")).toBeTruthy();
+    await fireEvent.press(view.getByLabelText("Selecionar nota 4"));
+    await fireEvent.press(view.getByText("Enviar avaliação"));
+    await waitFor(() =>
+      expect(mockEvaluateDriver).toHaveBeenCalledWith("driver-1", { feedback: "", note: 4 }),
+    );
+  });
 });

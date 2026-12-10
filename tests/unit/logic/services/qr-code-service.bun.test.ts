@@ -39,4 +39,19 @@ describe("QrCodeService", () => {
     expect(() => QrCodeService.parse(unsupportedVersion)).toThrow("versão");
     expect(() => QrCodeService.parse(value, { expectedTripId: "trip-2" })).toThrow("outra viagem");
   });
+
+  it("rejeita conteúdo vazio, externo, payload inválido e contexto incompatível", () => {
+    expect(() => QrCodeService.parse("  ")).toThrow("vazio");
+    expect(() =>
+      QrCodeService.parse(JSON.stringify({ type: "external", version: 1, payload: {} })),
+    ).toThrow("não pertence");
+    expect(() =>
+      QrCodeService.parse(JSON.stringify({ type: "trip-check-in", version: 1, payload: {} })),
+    ).toThrow("identificador");
+    const value = QrCodeService.createTripCheckInValue({ tripId: "trip-1" });
+    expect(() => QrCodeService.parse(value, { expectedType: "other" as never })).toThrow(
+      "outro fluxo",
+    );
+    expect(() => QrCodeService.parse(value, { expectedTripId: " " })).toThrow("inválido");
+  });
 });

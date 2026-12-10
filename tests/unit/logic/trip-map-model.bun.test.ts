@@ -172,4 +172,41 @@ describe("modelo do mapa da viagem", () => {
     expect(selectTripForMap([waitingReturnTrip], null)?.source).toBe("active");
     expect(selectTripForMap([finishedTrip], null)?.source).toBe("linked");
   });
+
+  it("calcula níveis de zoom para extensões geográficas e ignora pontos inválidos", () => {
+    for (const [delta, zoom] of [
+      [2, 8],
+      [0.5, 10],
+      [0.1, 12],
+      [0.03, 13],
+      [0.01, 15],
+    ] as const) {
+      const trip = createTrip({
+        latitude: 0,
+        longitude: 0,
+        route: {
+          ...createTrip().route,
+          boardPoints: [{ ...createTrip().route.boardPoints[0], latitude: 1, longitude: 1 }],
+          institutions: [
+            { ...createTrip().route.institutions[0], latitude: 1 + delta, longitude: 1 },
+          ],
+        },
+      });
+      expect(buildTripMapViewModel({ selectionSource: "linked", trip }).camera?.zoom).toBe(zoom);
+    }
+
+    const invalidTrip = createTrip({
+      latitude: Number.NaN,
+      longitude: Number.POSITIVE_INFINITY,
+      route: {
+        ...createTrip().route,
+        boardPoints: [{ ...createTrip().route.boardPoints[0], latitude: 91, longitude: 181 }],
+        institutions: [],
+      },
+    });
+    const viewModel = buildTripMapViewModel({ selectionSource: "linked", trip: invalidTrip });
+    expect(viewModel.camera).toBeNull();
+    expect(viewModel.points).toEqual([]);
+    expect(viewModel.hasGeographicData).toBe(false);
+  });
 });

@@ -1,14 +1,12 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { act, renderHook } from "@testing-library/react-native";
 
-const mockRouterReplace = jest.fn();
-
 jest.mock("expo-linking", () => ({
   createURL: jest.fn(() => "rotafacil://auth"),
 }));
 
 jest.mock("expo-router", () => ({
-  router: { replace: mockRouterReplace },
+  router: { replace: jest.fn() },
 }));
 
 jest.mock("expo-web-browser", () => ({
@@ -36,6 +34,7 @@ jest.mock("@/hooks/useSessionActions", () => ({
   useSessionActions: jest.fn(),
 }));
 
+import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { AuthService } from "@/core/service/authService";
 import { useAuth } from "@/hooks/useAuth";
@@ -44,6 +43,7 @@ import { useSessionActions } from "@/hooks/useSessionActions";
 const mockedAuthService = jest.mocked(AuthService);
 const mockedWebBrowser = jest.mocked(WebBrowser);
 const mockedUseSessionActions = jest.mocked(useSessionActions);
+const mockRouterReplace = jest.mocked(router.replace);
 const mockApplySession = jest.fn();
 const mockClearSession = jest.fn();
 
@@ -144,5 +144,57 @@ describe("fluxos de autenticação", () => {
     });
 
     expect(result.current.isLoading).toBe(true);
+  });
+
+  it("encerra loading e exibe erro quando login falha", async () => {
+    mockedAuthService.login.mockRejectedValue(new Error("Credenciais inválidas"));
+    const { result } = await renderHook(() => useAuth());
+
+    await act(async () => {
+      await result.current.login({ email: "aluno@example.com", password: "senha-segura" });
+    });
+
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.messageError).toBe("Credenciais inválidas");
+  });
+
+  it("não navega quando o login retorna token vazio", async () => {
+    mockedAuthService.login.mockResolvedValue({ accessToken: "" });
+    const { result } = await renderHook(() => useAuth());
+
+    await act(async () => {
+      await result.current.login({ email: "aluno@example.com", password: "senha-segura" });
+    });
+
+    expect(result.current.isLoading).toBe(false);
+    expect(mockRouterReplace).not.toHaveBeenCalled();
+  });
+
+  it("preserva o resultado de cancelamento do login Google", async () => {
+    mockedAuthService.getGoogleStudentAuthUrl.mockReturnValue("https://api.example.com/google");
+    mockedWebBrowser.openAuthSessionAsync.mockResolvedValue({
+      type: "cancel" as WebBrowser.WebBrowserResultType,
+    });
+    const { result } = await renderHook(() => useAuth());
+
+    await act(async () => {
+      await result.current.loginWithGoogle();
+    });
+
+    expect(result.current.googleLoginResult).toEqual({ type: "cancelled" });
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("encerra logout mesmo quando o serviço falha", async () => {
+    mockedAuthService.logout.mockRejectedValue(new Error("Falha de sessão"));
+    const { result } = await renderHook(() => useAuth());
+
+    await act(async () => {
+      await result.current.logout();
+    });
+
+    expect(mockClearSession).toHaveBeenCalledTimes(1);
+    expect(mockRouterReplace).toHaveBeenCalledWith("/(auth)/login");
+    expect(result.current.isLoading).toBe(false);
   });
 });

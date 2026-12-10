@@ -157,7 +157,7 @@ describe("DriverTripDetailsScreen", () => {
   });
 
   it("carrega, navega, atualiza e expõe operações do motorista", async () => {
-    const view = await render(<DriverTripDetailsScreen tripId="trip-1" />);
+    const view = await render(<DriverTripDetailsScreen shouldOpenQrCode tripId="trip-1" />);
     await waitFor(() => expect(mockLoadTrip).toHaveBeenCalledWith("trip-1"));
     await fireEvent.press(view.getByText("back"));
     await fireEvent.press(view.getByText("refresh"));

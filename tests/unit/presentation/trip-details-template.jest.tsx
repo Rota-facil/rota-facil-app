@@ -173,4 +173,31 @@ describe("TripDetailsTemplate", () => {
     const routeView = await renderTemplate({ activeTab: "route", students: [], trip: emptyTrip });
     expect(routeView.getByText("Rota indisponível")).toBeTruthy();
   });
+
+  it("renderiza status cancelado/finalizado e a sequência com pontos pendentes e passados", async () => {
+    const notStartedTrip = {
+      ...trip,
+      actualStatus: "Não iniciada",
+      tripStatus: [{ ...trip.tripStatus[0], progress: "NOT_STARTED" as TripProgress }],
+    };
+    const pendingView = await renderTemplate({ activeTab: "route", trip: notStartedTrip });
+    expect(pendingView.getAllByText("Pendente", { exact: false }).length).toBeGreaterThan(0);
+
+    const finishedTrip = {
+      ...trip,
+      actualStatus: "Finalizada",
+      tripStatus: [{ ...trip.tripStatus[0], progress: "RETURN_FINISHED" as TripProgress }],
+    };
+    const finishedView = await renderTemplate({ activeTab: "route", trip: finishedTrip });
+    expect(finishedView.getAllByText("Passado", { exact: false }).length).toBeGreaterThan(0);
+
+    const cancelledTrip = {
+      ...trip,
+      actualStatus: "Cancelada",
+      reasonOfCancellation: "Problema operacional",
+      tripStatus: [{ ...trip.tripStatus[0], progress: "CANCELLED" as TripProgress }],
+    };
+    const cancelledView = await renderTemplate({ trip: cancelledTrip });
+    expect(cancelledView.getByText("Cancelada")).toBeTruthy();
+  });
 });

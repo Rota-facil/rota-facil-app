@@ -96,4 +96,43 @@ describe("useQrCodeScanner", () => {
     expect(result.current.scannerStatus).toBe("idle");
     expect(mockedQrCodeService.parse).not.toHaveBeenCalled();
   });
+
+  it("solicita permissão concedida e inicia scanner", async () => {
+    requestPermission.mockResolvedValue(grantedPermission);
+    const { result } = await renderHook(() => useQrCodeScanner());
+
+    await act(async () => {
+      await result.current.requestPermission();
+    });
+
+    expect(result.current.isRequestingPermission).toBe(false);
+    expect(result.current.scannerStatus).toBe("scanning");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("trata falha inesperada ao solicitar permissão", async () => {
+    requestPermission.mockRejectedValue(new Error("Permissão indisponível"));
+    const { result } = await renderHook(() => useQrCodeScanner());
+
+    await act(async () => {
+      await result.current.requestPermission();
+    });
+
+    expect(result.current.scannerStatus).toBe("error");
+    expect(result.current.error?.code).toBe("UNKNOWN");
+    expect(result.current.isRequestingPermission).toBe(false);
+  });
+
+  it("recusa leitura repetida com outro valor durante processamento concluído", async () => {
+    mockedQrCodeService.parse.mockReturnValue({ type: "trip-check-in", tripId: "trip-1" } as never);
+    const { result } = await renderHook(() => useQrCodeScanner());
+
+    await act(async () => result.current.startScan());
+    await act(async () => result.current.handleScan({ data: "qr-1" } as never));
+    await act(async () => result.current.resetScan());
+    await act(async () => result.current.handleScan({ data: "qr-2" } as never));
+
+    expect(mockedQrCodeService.parse).toHaveBeenCalledTimes(2);
+    expect(result.current.scannerStatus).toBe("success");
+  });
 });

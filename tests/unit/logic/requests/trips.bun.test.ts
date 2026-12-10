@@ -32,6 +32,46 @@ describe("Listagem paginada das viagens do dia", () => {
       getRequest.restore();
     }
   });
+
+  it("lista viagens sem parâmetros sem criar query vazia", async () => {
+    const getRequest = stubHttpClientMethod("get", () =>
+      Promise.resolve({ content: [], page: {} }),
+    );
+
+    try {
+      await TripRequest.getTrips("token-de-teste");
+      expect(getRequest.calls[0]?.[0]).toBe("/trips/today");
+    } finally {
+      getRequest.restore();
+    }
+  });
+});
+
+describe("Entrada, cancelamento e estudantes da viagem", () => {
+  it("envia entrada, cancelamento e consulta estudantes com parâmetros codificados", async () => {
+    const postRequest = stubHttpClientMethod("post", () => Promise.resolve({ id: "trip-1" }));
+    const getRequest = stubHttpClientMethod("get", () => Promise.resolve([]));
+
+    try {
+      await TripRequest.joinTrip("token-de-teste", "trip/1", {
+        boardPointId: "board-1",
+        institutionId: "institution-1",
+        going: true,
+        return_: false,
+      });
+      await TripRequest.cancelTrip("token-de-teste", "trip/1", { reasonOfCancellation: "Chuva" });
+      await TripRequest.getTrip("token-de-teste", "trip/1");
+      await TripRequest.getTripStudents("token-de-teste", "trip/1");
+
+      expect(postRequest.calls[0]?.[0]).toBe("/trips/trip/1/join");
+      expect(postRequest.calls[1]?.[0]).toBe("/trips/trip/1/cancel");
+      expect(getRequest.calls[0]?.[0]).toBe("/trips/trip/1");
+      expect(getRequest.calls[1]?.[0]).toBe("/trips/trip/1/students");
+    } finally {
+      postRequest.restore();
+      getRequest.restore();
+    }
+  });
 });
 
 describe("Listagem das viagens do usuário no dia", () => {

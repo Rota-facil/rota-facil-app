@@ -54,4 +54,21 @@ describe("Normalização e validação de arquivos de upload", () => {
       ),
     ).toThrow();
   });
+
+  it("rejeita metadados sem URI, nome ou tamanho válido", () => {
+    expect(() => normalizeUploadFile({ uri: "   " })).toThrow();
+    expect(() => normalizeUploadFile({ uri: "file:///cache/sem-extensao" })).toThrow();
+    expect(() =>
+      normalizeUploadFile({ uri: "file:///cache/documento.pdf", size: Number.NaN }),
+    ).toThrow();
+  });
+
+  it("infere os formatos de imagem suportados e rejeita formato desconhecido", () => {
+    for (const extension of ["jpg", "jpeg", "png", "webp", "heic", "heif"]) {
+      expect(normalizeUploadFile({ uri: `file:///cache/foto.${extension}` }).type).toMatch(
+        /^image\//,
+      );
+    }
+    expect(() => normalizeUploadFile({ uri: "file:///cache/foto.gif" })).toThrow();
+  });
 });

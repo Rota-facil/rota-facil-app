@@ -131,4 +131,18 @@ describe("Progresso da rota da viagem", () => {
     expect(cancelled).toMatchObject({ phase: "cancelled", percentage: 0 });
     expect(cancelled.points.every((point) => point.status === "pending")).toBe(true);
   });
+
+  it("diferencia retorno iniciado no último status e processa pontos do retorno", () => {
+    const waitingReturn = TripRouteProgressService.calculate(
+      withStatuses(createTrip(), ["STARTED_FINISHED", "RETURN_STARTED"]),
+    );
+    expect(waitingReturn.completedPoints).toBe(0);
+    expect(waitingReturn.points[0]?.status).toBe("current");
+
+    const returning = TripRouteProgressService.calculate(
+      withStatuses(createTrip(), ["STARTED_FINISHED", "RETURN_STARTED", "BOARD_POINT_ARRIVAL"]),
+    );
+    expect(returning.completedPoints).toBe(1);
+    expect(returning.points[0]?.status).toBe("completed");
+  });
 });

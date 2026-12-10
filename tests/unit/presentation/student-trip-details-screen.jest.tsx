@@ -25,27 +25,21 @@ jest.mock("@/hooks/useDocumentEligibility", () => ({
   useDocumentEligibility: () => ({ isEligible: true }),
 }));
 jest.mock("@/hooks/useTrips", () => ({
-  useTrips: () => ({
-    error: null,
-    evaluateDriver: mockEvaluateDriver,
-    evaluateDriverError: null,
-    exitTrip: mockExitTrip,
-    isLoading: false,
-    joinTrip: mockJoinTrip,
-    loadMyTrips: mockLoadMyTrips,
-    loadTrip: mockLoadTrip,
-    trip: null,
-  }),
+  useTrips: jest.fn(),
 }));
 jest.mock("@/hooks/useDriverTrips", () => ({
-  useDriverTrips: () => ({
-    isLoading: false,
-    loadTripStudents: mockLoadTripStudents,
-    students: [],
-  }),
+  useDriverTrips: jest.fn(),
 }));
 jest.mock("@/hooks/useUser", () => ({
-  useUser: () => ({ isLoading: false, loadUser: mockLoadUser, user: null }),
+  useUser: jest.fn(),
+}));
+jest.mock("@/presentation/shared/components/templates/tripDetailsTemplate/utils", () => ({
+  getTripDetailsPermissions: jest.fn(() => ({
+    canCheckIn: true,
+    canJoinTrip: true,
+    canLeaveTrip: true,
+    canRateDriver: true,
+  })),
 }));
 jest.mock("@/presentation/shared/hooks/useKeyboardVisible", () => ({ useKeyboardHeight: () => 0 }));
 jest.mock("react-native-safe-area-context", () => ({
@@ -89,13 +83,23 @@ jest.mock("@/presentation/shared/components/templates/tripDetailsTemplate", () =
 import { router } from "expo-router";
 import type { SimpleTripUserEntity, TripEntity } from "@/core/entity/tripEntity";
 import type { UserEntity } from "@/core/entity/userEntity";
+import { useDriverTrips } from "@/hooks/useDriverTrips";
+import { useTrips } from "@/hooks/useTrips";
+import { useUser } from "@/hooks/useUser";
 import StudentTripDetailsScreen from "@/presentation/student/screens/StudentTripDetailsScreen";
 
 const mockRouter = jest.mocked(router);
+const mockUseTrips = jest.mocked(useTrips);
+const mockUseDriverTrips = jest.mocked(useDriverTrips);
+const mockUseUser = jest.mocked(useUser);
 
 const trip = {
+  bus: { driver: { id: "driver-1", name: "Motorista" } },
   id: "trip-1",
-  route: { boardPoints: [], institutions: [] },
+  route: {
+    boardPoints: [{ id: "point-1", name: "Praça Central" }],
+    institutions: [{ id: "school-1", name: "Escola Municipal" }],
+  },
   tripStatus: [{ progress: "NOT_STARTED" }],
 } as unknown as TripEntity;
 
@@ -106,6 +110,27 @@ describe("StudentTripDetailsScreen", () => {
     mockLoadTripStudents.mockResolvedValue([]);
     mockLoadUser.mockResolvedValue(null);
     mockLoadMyTrips.mockResolvedValue([]);
+    mockUseTrips.mockReturnValue({
+      error: null,
+      evaluateDriver: mockEvaluateDriver,
+      evaluateDriverError: null,
+      exitTrip: mockExitTrip,
+      isLoading: false,
+      joinTrip: mockJoinTrip,
+      loadMyTrips: mockLoadMyTrips,
+      loadTrip: mockLoadTrip,
+      trip,
+    } as unknown as ReturnType<typeof useTrips>);
+    mockUseDriverTrips.mockReturnValue({
+      isLoading: false,
+      loadTripStudents: mockLoadTripStudents,
+      students: [],
+    } as unknown as ReturnType<typeof useDriverTrips>);
+    mockUseUser.mockReturnValue({
+      isLoading: false,
+      loadUser: mockLoadUser,
+      user: null,
+    } as unknown as ReturnType<typeof useUser>);
   });
 
   it("carrega detalhes, permite voltar, atualizar e repetir", async () => {
@@ -116,5 +141,46 @@ describe("StudentTripDetailsScreen", () => {
     await fireEvent.press(view.getByText("retry"));
     expect(mockRouter.back).toHaveBeenCalled();
     expect(mockLoadTrip).toHaveBeenCalled();
+  });
+
+  it("executa entrada, check-in e cancelamento da participação", async () => {
+    const user = {
+      email: "ana@test.com",
+      id: "user-1",
+      name: "Ana",
+      role: "STUDENT",
+      score: 4,
+    } as UserEntity;
+    mockLoadMyTrips.mockResolvedValueOnce([]).mockResolvedValue([trip]);
+    mockUseUser.mockReturnValue({
+      isLoading: false,
+      loadUser: mockLoadUser,
+      user,
+    } as unknown as ReturnType<typeof useUser>);
+    mockUseTrips.mockReturnValue({
+      error: null,
+      evaluateDriver: mockEvaluateDriver,
+      evaluateDriverError: null,
+      exitTrip: mockExitTrip,
+      isLoading: false,
+      joinTrip: mockJoinTrip.mockResolvedValueOnce(trip),
+      loadMyTrips: mockLoadMyTrips,
+      loadTrip: mockLoadTrip,
+      trip,
+    } as unknown as ReturnType<typeof useTrips>);
+
+    const view = await render(<StudentTripDetailsScreen tripId="trip-1" />);
+    await waitFor(() => expect(view.getByText("Entrar na viagem")).toBeTruthy());
+    await fireEvent.press(view.getByText("Entrar na viagem"));
+    await fireEvent.press(view.getByText("Selecione o ponto"));
+    await fireEvent.press(view.getByText("Praça Central"));
+    await fireEvent.press(view.getByText("Selecione a instituição"));
+    await fireEvent.press(view.getByText("Escola Municipal"));
+    await fireEvent.press(view.getByText("Finalizar entrada"));
+    await waitFor(() => expect(mockJoinTrip).toHaveBeenCalled());
+    await fireEvent.press(view.getByText("Fazer check-in"));
+    await fireEvent.press(view.getByText("Cancelar participação"));
+    await waitFor(() => expect(mockExitTrip).toHaveBeenCalledWith("trip-1"));
+    expect(mockRouter.push).toHaveBeenCalled();
   });
 });

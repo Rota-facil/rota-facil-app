@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { fireEvent, render } from "@testing-library/react-native";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { Linking } from "react-native";
 
 const mockBack = jest.fn();
 const mockStartScan = jest.fn();
@@ -75,6 +76,10 @@ describe("QrCodeScannerScreen", () => {
     mockedScanner.mockReturnValue({ ...baseScanner, permissionStatus: "blocked" });
     const blocked = await render(<QrCodeScannerScreen />);
     expect(blocked.getByText("Acesso a camera bloqueado")).toBeTruthy();
+    const openSettings = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
+    await fireEvent.press(blocked.getByText("Abrir configuracoes"));
+    expect(openSettings).toHaveBeenCalled();
+    openSettings.mockRestore();
   });
 
   it("exibe erro recuperável e sucesso de leitura", async () => {
@@ -93,5 +98,23 @@ describe("QrCodeScannerScreen", () => {
     });
     const success = await render(<QrCodeScannerScreen successTitle="Sucesso" />);
     expect(success.getByText("Sucesso")).toBeTruthy();
+  });
+
+  it("representa verificação de permissão, processamento e falha do callback", async () => {
+    mockedScanner.mockReturnValue({ ...baseScanner, permissionStatus: "checking" });
+    const checking = await render(<QrCodeScannerScreen />);
+    expect(checking.getByText("Preparando a camera")).toBeTruthy();
+
+    mockedScanner.mockReturnValue({
+      ...baseScanner,
+      isProcessing: true,
+      result: { tripId: "trip-1" } as never,
+    });
+    const processing = await render(<QrCodeScannerScreen />);
+    expect(processing.getByText("Verificando QR Code...")).toBeTruthy();
+
+    mockedScanner.mockReturnValue({ ...baseScanner, result: { tripId: "trip-1" } as never });
+    const failed = await render(<QrCodeScannerScreen onResult={() => false} />);
+    await waitFor(() => expect(failed.getByText("Não foi possível registrar")).toBeTruthy());
   });
 });

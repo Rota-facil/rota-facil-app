@@ -28,10 +28,13 @@ jest.mock("@/presentation/shared/components/atoms/systemButton", () => {
   };
 });
 
+import type { NotificationEntity } from "@/core/entity/notificationEntity";
 import type { PrefectureEntity } from "@/core/entity/prefectureEntity";
 import { DriverPrivateTabBar } from "@/presentation/driver/components/organisms/driverPrivateTabBar";
 import { PrefectureSelect } from "@/presentation/shared/components/atoms/prefectureSelect";
 import { DestructiveConfirmation } from "@/presentation/shared/components/molecules/destructiveConfirmation";
+import { HomeNotifications } from "@/presentation/shared/components/organisms/homeNotifications";
+import { StudentPrivateTabBar } from "@/presentation/student/components/organisms/studentPrivateTabBar";
 
 const prefectures: PrefectureEntity[] = [
   { id: "pref-1", name: "Prefeitura A", region: "Região Norte" },
@@ -128,5 +131,70 @@ describe("DriverPrivateTabBar", () => {
     await fireEvent.press(view.getByLabelText("Rota"));
     expect(navigate).toHaveBeenCalledWith("trips/index");
     expect(navigate).toHaveBeenCalledWith("map/index");
+  });
+});
+
+describe("StudentPrivateTabBar e HomeNotifications", () => {
+  it("navega na aba do estudante e renderiza estados de avisos", async () => {
+    const navigate = jest.fn();
+    const state = {
+      index: 0,
+      routes: [
+        { key: "home", name: "home/index" },
+        { key: "trips", name: "trips/index" },
+        { key: "map", name: "map/index" },
+        { key: "notifications", name: "notifications/index" },
+        { key: "profile", name: "profile/index" },
+      ],
+    };
+    const tabs = await render(
+      <StudentPrivateTabBar
+        descriptors={{} as never}
+        insets={{ bottom: 0, left: 0, right: 0, top: 0 }}
+        navigation={{ navigate } as never}
+        state={state as never}
+      />,
+    );
+    await fireEvent.press(tabs.getByLabelText("Mapa"));
+    expect(navigate).toHaveBeenCalledWith("map/index");
+
+    const onViewAll = jest.fn();
+    const loading = await render(
+      <HomeNotifications error={null} isLoading notifications={[]} onViewAll={onViewAll} />,
+    );
+    expect(loading.getByText("Carregando avisos...")).toBeTruthy();
+    const error = await render(
+      <HomeNotifications
+        error="Falha"
+        isLoading={false}
+        notifications={[]}
+        onViewAll={onViewAll}
+      />,
+    );
+    expect(error.getByText("Avisos indisponíveis")).toBeTruthy();
+    const notification = {
+      createdAt: "data-invalida",
+      id: "notification-1",
+      message: "O ônibus saiu.",
+      notificationType: "TRIP_STARTED",
+      priority: "HIGH",
+      read: false,
+      recipientId: "user-1",
+      recipientType: "STUDENT",
+      targetId: "trip-1",
+      targetType: "TRIP",
+      title: "Viagem iniciada",
+    } as NotificationEntity;
+    const content = await render(
+      <HomeNotifications
+        error={null}
+        isLoading={false}
+        notifications={[notification]}
+        onViewAll={onViewAll}
+      />,
+    );
+    expect(content.getByText("Recente")).toBeTruthy();
+    await fireEvent.press(content.getByText("Ver todos"));
+    expect(onViewAll).toHaveBeenCalled();
   });
 });

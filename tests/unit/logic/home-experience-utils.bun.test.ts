@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import type { TripEntity } from "@/core/entity/tripEntity";
 import {
   getFirstName as getDriverFirstName,
+  getGreeting as getDriverGreeting,
   getDriverInfoDescription,
   getDriverMainState,
   getDriverOperationSteps,
@@ -9,7 +10,9 @@ import {
   getStepBackground as getDriverStepBackground,
 } from "@/presentation/driver/components/organisms/driverHomeExperience/utils";
 import {
+  getFormattedDate,
   getFirstName as getStudentFirstName,
+  getGreeting as getStudentGreeting,
   getStudentJourneySteps,
   getStudentMainState,
   getRouteContext as getStudentRouteContext,
@@ -123,6 +126,27 @@ describe("decisões da Home do motorista", () => {
     expect(getDriverStepBackground("pending")).toBeTruthy();
     expect(getDriverFirstName(" Ana Souza ")).toBe("Ana");
   });
+
+  it("cobre retorno disponível, preparação e saudação do motorista", () => {
+    expect(
+      getDriverMainState({ canStartTrip: true, trip: baseTrip("STARTED_FINISHED") }).title,
+    ).toBe("Retorno disponível");
+    expect(
+      getDriverMainState({ canStartTrip: false, trip: baseTrip("STARTED_FINISHED") }).title,
+    ).toBe("Aguardando retorno");
+    expect(getDriverRouteContext(baseTrip("NOT_STARTED")).description).toContain("preparação");
+    const originalGetHours = Date.prototype.getHours;
+    for (const [hour, expected] of [
+      [8, "Bom dia"],
+      [14, "Boa tarde"],
+      [20, "Boa noite"],
+    ] as const) {
+      Date.prototype.getHours = () => hour;
+      expect(getDriverGreeting()).toBe(expected);
+      expect(getStudentGreeting()).toBe(expected);
+    }
+    Date.prototype.getHours = originalGetHours;
+  });
 });
 
 describe("decisões da Home do estudante", () => {
@@ -218,5 +242,37 @@ describe("decisões da Home do estudante", () => {
     expect(getStudentStepBackground("cancelled")).toBeTruthy();
     expect(getStudentStepBackground("pending")).toBeTruthy();
     expect(getStudentFirstName(" Bruno Lima ")).toBe("Bruno");
+  });
+
+  it("cobre mensagens sem justificativa, estado genérico, retorno e data formatada", () => {
+    expect(
+      getStudentMainState({
+        checkInConfirmed: false,
+        checkInPending: false,
+        presenceUnavailable: false,
+        trip: baseTrip("CANCELLED"),
+        tripCancelled: true,
+        tripFinished: false,
+        tripInProgress: false,
+        tripNotStarted: false,
+      }).description,
+    ).toContain("cancelada");
+    expect(
+      getStudentMainState({
+        checkInConfirmed: false,
+        checkInPending: false,
+        presenceUnavailable: false,
+        trip: baseTrip("STARTED_FINISHED"),
+        tripCancelled: false,
+        tripFinished: false,
+        tripInProgress: false,
+        tripNotStarted: false,
+      }).title,
+    ).toBe("Aguardando retorno");
+    expect(getStudentJourneySteps(baseTrip("RETURN_FINISHED"), "PENDING")[1]?.label).toContain(
+      "não",
+    );
+    expect(getStudentRouteContext(baseTrip("RETURN_STARTED")).directionLabel).toBe("Volta");
+    expect(getFormattedDate()).toBeTruthy();
   });
 });

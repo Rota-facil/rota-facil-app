@@ -2,6 +2,11 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { colors } from "@/presentation/shared/styles/colors";
 
+interface TripMapUnavailableStateProps {
+  readonly title?: string;
+  readonly description?: string;
+}
+
 const unavailableMapRows = [
   { id: "row-1", top: 60 },
   { id: "row-2", top: 144 },
@@ -21,7 +26,10 @@ const unavailableMapColumns = [
   { id: "column-5", left: 414 },
 ] as const;
 
-function TripMapUnavailableState() {
+function TripMapUnavailableState({
+  title = "Coordenadas indisponíveis",
+  description = "A viagem foi encontrada, mas ainda não há pontos geográficos válidos para desenhar o trajeto.",
+}: TripMapUnavailableStateProps) {
   return (
     <View className="flex-1 bg-[#DDE8F3]">
       <View className="absolute inset-0 opacity-70">
@@ -46,13 +54,8 @@ function TripMapUnavailableState() {
           <View className="h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF3FF]">
             <MaterialIcons name="location-off" size={26} color={colors.primaryGlow} />
           </View>
-          <Text className="mt-4 text-center font-bold text-xl text-[#051223]">
-            Coordenadas indisponíveis
-          </Text>
-          <Text className="mt-2 text-center text-sm text-[#5E6A7A] leading-5">
-            A viagem foi encontrada, mas ainda não há pontos geográficos válidos para desenhar o
-            trajeto.
-          </Text>
+          <Text className="mt-4 text-center font-bold text-xl text-[#051223]">{title}</Text>
+          <Text className="mt-2 text-center text-sm text-[#5E6A7A] leading-5">{description}</Text>
         </View>
       </View>
     </View>

@@ -1,0 +1,24 @@
+appId: com.rotafacil.app
+
+---
+- launchApp:
+    clearState: true
+- tapOn: "Pular"
+- tapOn: "voce@email.com"
+- inputText: ${MAESTRO_E2E_EMAIL}
+- tapOn: "Mínimo de 8 caracteres"
+- inputText: ${MAESTRO_E2E_PASSWORD}
+- tapOn: "Entrar"
+- waitForAnimationToEnd
+
+# A jornada valida somente a navegação entre destinos autenticados.
+# Os dados exibidos nessas telas pertencem ao ambiente de teste e não são
+# contratos determinísticos deste E2E.
+- tapOn: "Inicio"
+- waitForAnimationToEnd
+- tapOn: "Perfil"
+- waitForAnimationToEnd
+- tapOn: "Avisos"
+- waitForAnimationToEnd
+- tapOn: "Inicio"
+- waitForAnimationToEnd

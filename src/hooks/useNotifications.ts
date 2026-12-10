@@ -3,6 +3,7 @@ import type {
   NotificationEntity,
   NotificationListParams,
   NotificationPageEntity,
+  NotificationPageResultEntity,
 } from "@/core/entity/notificationEntity";
 import { NotificationService } from "@/core/service/notificationService";
 import { getErrorMessage } from "@/errors/getErrorMessage";
@@ -14,24 +15,27 @@ function useNotifications() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadNotifications = useCallback(async (params?: NotificationListParams) => {
-    setIsLoading(true);
-    setError(null);
+  const loadNotifications = useCallback(
+    async (params?: NotificationListParams): Promise<NotificationPageResultEntity | null> => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const data = await NotificationService.getMyNotifications(params);
-      setNotifications(data.content);
-      setNotificationsPage(data.page);
+      try {
+        const data = await NotificationService.getMyNotifications(params);
+        setNotifications(data.content);
+        setNotificationsPage(data.page);
 
-      return data;
-    } catch (e: unknown) {
-      setError(getErrorMessage(e, "Não foi possível buscar as notificações."));
-      handleError(e);
-      return null;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+        return data;
+      } catch (cause: unknown) {
+        setError(getErrorMessage(cause, "Não foi possível carregar as notificações."));
+        handleError(cause);
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [],
+  );
 
   const clearNotifications = useCallback(() => {
     setNotifications([]);

@@ -7,7 +7,7 @@ const busMapper = {
       id: dto.id,
       name: dto.name,
       email: dto.email,
-      role: dto.role,
+      role: dto.role ?? "DRIVER",
     };
   },
 

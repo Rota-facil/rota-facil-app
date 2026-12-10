@@ -12,7 +12,7 @@ import { httpClient } from "../httpClient/httpClient";
  */
 export const AuthRequest = {
   async login(credentials: LoginDTO): Promise<LoginResponseDTO> {
-    return httpClient.post<LoginResponseDTO>("/auth/user/login", credentials);
+    return httpClient.post<LoginResponseDTO>("/auth/login", credentials);
   },
 
   async register(credentials: CreateUserDTO): Promise<CreateUserResponseDTO> {
@@ -20,7 +20,7 @@ export const AuthRequest = {
   },
 
   getGoogleStudentAuthUrl(): string {
-    return `${config.apiBaseUrl}/auth/oauth2/authorization/google-student`;
+    return `${config.apiBaseUrl ?? ""}/oauth2/authorization/google-student`;
   },
 
   async completeGoogleRegistration(
@@ -28,13 +28,13 @@ export const AuthRequest = {
     payload: CompleteGoogleRegistrationRequestDTO,
   ): Promise<LoginResponseDTO> {
     return httpClient.post<LoginResponseDTO>(
-      `/auth/google/complete-registration?pendingToken=${encodeURIComponent(pendingToken)}`,
+      `/auth/complete/google?pendingToken=${encodeURIComponent(pendingToken)}`,
       payload,
     );
   },
 
   async logout(accessToken: string): Promise<void> {
-    return httpClient.post<void>("/auth/logout", undefined, {
+    return httpClient.delete<void>("/auth/logout", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   },

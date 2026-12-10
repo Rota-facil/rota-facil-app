@@ -1,5 +1,6 @@
 import { authMapper } from "./authMapper";
 import { busMapper } from "./busMapper";
+import { documentMapper } from "./documentMapper";
 import { driverMapper } from "./driverMapper";
 import { evaluationMapper } from "./evaluationMapper";
 import { placeMapper } from "./placeMapper";
@@ -13,6 +14,7 @@ const Mapper = {
   auth: authMapper,
   prefecture: prefectureMapper,
   bus: busMapper,
+  document: documentMapper,
   driver: driverMapper,
   trip: tripMapper,
   evaluation: evaluationMapper,

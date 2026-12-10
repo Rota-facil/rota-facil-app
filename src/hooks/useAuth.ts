@@ -11,7 +11,7 @@ import type { CreateUserDTO } from "@/http/dto/createUserDTO";
 import type { CompleteGoogleRegistrationRequestDTO, LoginDTO } from "@/http/dto/loginDTO";
 import { useSessionActions } from "./useSessionActions";
 
-const privateRoute = "/(private)/students/home" as Href;
+const privateRoute = "/(private)" as Href;
 const googleCompleteLoginRoute = "/(auth)/complete-login" as const;
 const googleOAuthCallbackBaseUrl = Linking.createURL("auth", {
   isTripleSlashed: false,
@@ -35,6 +35,7 @@ function useAuth() {
 
   const register = useCallback(
     async (credentials: CreateUserDTO) => {
+      let hasNavigated = false;
       setLoading(true);
       setErrorMessage(null);
 
@@ -46,12 +47,15 @@ function useAuth() {
         }
 
         applySession(user.accessToken, false);
+        hasNavigated = true;
         router.replace(privateRoute);
       } catch (e: unknown) {
         setErrorMessage(getErrorMessage(e, "Não foi possível criar sua conta."));
         handleError(e);
       } finally {
-        setLoading(false);
+        if (!hasNavigated) {
+          setLoading(false);
+        }
       }
     },
     [applySession],
@@ -59,6 +63,7 @@ function useAuth() {
 
   const login = useCallback(
     async (credentials: LoginDTO) => {
+      let hasNavigated = false;
       setLoading(true);
       setErrorMessage(null);
 
@@ -70,12 +75,15 @@ function useAuth() {
         }
 
         applySession(user.accessToken, false);
+        hasNavigated = true;
         router.replace(privateRoute);
       } catch (error: unknown) {
         setErrorMessage(getErrorMessage(error, "Não foi possível entrar na sua conta."));
         handleError(error);
       } finally {
-        setLoading(false);
+        if (!hasNavigated) {
+          setLoading(false);
+        }
       }
     },
     [applySession],
@@ -94,6 +102,8 @@ function useAuth() {
     setLoading(true);
     setErrorMessage(null);
     setGoogleLoginResult(null);
+
+    let hasNavigated = false;
 
     try {
       const authUrl = AuthService.getGoogleStudentAuthUrl();
@@ -115,12 +125,14 @@ function useAuth() {
 
       if (result.type === "authenticated") {
         applySession(result.accessToken, false);
+        hasNavigated = true;
         router.replace(privateRoute);
       }
 
       if (result.type === "registrationRequired") {
         const params = new URLSearchParams({ pendingToken: result.pendingToken });
 
+        hasNavigated = true;
         router.replace(`${googleCompleteLoginRoute}?${params.toString()}` as Href);
       }
 
@@ -131,12 +143,15 @@ function useAuth() {
       return null;
     } finally {
       googleAuthInProgressRef.current = false;
-      setLoading(false);
+      if (!hasNavigated) {
+        setLoading(false);
+      }
     }
   }, [applySession]);
 
   const completeGoogleRegistration = useCallback(
     async (pendingToken: string, data: CompleteGoogleRegistrationRequestDTO) => {
+      let hasNavigated = false;
       if (googleRegistrationInProgressRef.current) {
         const error = new SoftError("A conclusão do cadastro Google já está em andamento.");
 
@@ -157,6 +172,7 @@ function useAuth() {
         }
 
         applySession(user.accessToken, false);
+        hasNavigated = true;
         router.replace(privateRoute);
         return true;
       } catch (error: unknown) {
@@ -165,7 +181,9 @@ function useAuth() {
         return false;
       } finally {
         googleRegistrationInProgressRef.current = false;
-        setLoading(false);
+        if (!hasNavigated) {
+          setLoading(false);
+        }
       }
     },
     [applySession],

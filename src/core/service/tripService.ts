@@ -7,6 +7,7 @@ import type {
   TripEntity,
   TripListParams,
   TripPageResultEntity,
+  TripStartLocationPayload,
   TripUserEntity,
 } from "@/core/entity/tripEntity";
 import { Mapper } from "@/core/mappers/mappers";
@@ -38,11 +39,9 @@ const TripService = {
     await TripRequest.exitTrip(token, tripId);
   },
 
-  async checkInTrip(tripId: string): Promise<TripUserEntity> {
+  async checkInTrip(tripId: string, coordinates: TripStartLocationPayload): Promise<void> {
     const token = await getRequiredAccessToken();
-    const dto = await TripRequest.checkInTrip(token, tripId);
-
-    return Mapper.trip.toTripUserEntity(dto);
+    await TripRequest.checkInTrip(token, tripId, coordinates);
   },
 
   async getTrips(params?: TripListParams): Promise<TripPageResultEntity> {
@@ -72,9 +71,9 @@ const TripService = {
     await TripRequest.processTripPosition(token, payload);
   },
 
-  async initTrip(tripId: string): Promise<TripEntity> {
+  async initTrip(tripId: string, coordinates: TripStartLocationPayload): Promise<TripEntity> {
     const token = await getRequiredAccessToken();
-    const dto = await TripRequest.initTrip(token, tripId);
+    const dto = await TripRequest.initTrip(token, tripId, coordinates);
     const trip = Mapper.trip.toEntity(dto);
 
     await LocationSyncActiveTripService.updateFromTrip(trip);
@@ -113,7 +112,8 @@ const TripService = {
 
   async evaluateStudent(userId: string, payload: EvaluateUserPayload): Promise<EvaluationEntity> {
     const token = await getRequiredAccessToken();
-    const dto = await UserRequest.evaluateUser(token, userId, {
+    const dto = await UserRequest.evaluateUser(token, {
+      receiverId: userId,
       feedback: payload.feedback,
       note: payload.note,
     });
@@ -123,7 +123,8 @@ const TripService = {
 
   async evaluateDriver(userId: string, payload: EvaluateUserPayload): Promise<EvaluationEntity> {
     const token = await getRequiredAccessToken();
-    const dto = await UserRequest.evaluateUser(token, userId, {
+    const dto = await UserRequest.evaluateUser(token, {
+      receiverId: userId,
       feedback: payload.feedback,
       note: payload.note,
     });

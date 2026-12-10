@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
-import type { LocationTrackingState } from "@/core/entity/userLocationEntity";
+import type { LocationTrackingState, UserLocationEntity } from "@/core/entity/userLocationEntity";
 import { userLocationMapper } from "@/core/mappers/userLocationMapper";
 import { LocationTrackingError } from "@/errors/errors";
 import { LocationPermissionService } from "./locationPermissionService";
@@ -92,7 +92,7 @@ const LocationTrackingService = {
     return { isRegistered: false, status: "idle" };
   },
 
-  async getCurrentLocation() {
+  async getCurrentLocation(): Promise<UserLocationEntity> {
     const permissionState = await LocationPermissionService.getPermissionState();
 
     if (!permissionState.servicesEnabled) {
@@ -114,7 +114,16 @@ const LocationTrackingService = {
       distanceInterval: 10,
     });
 
-    return userLocationMapper.toEntity(location);
+    const userLocation = userLocationMapper.toEntity(location);
+
+    if (!userLocation) {
+      throw new LocationTrackingError(
+        "UNKNOWN",
+        "Não foi possível obter uma localização válida do dispositivo.",
+      );
+    }
+
+    return userLocation;
   },
 };
 

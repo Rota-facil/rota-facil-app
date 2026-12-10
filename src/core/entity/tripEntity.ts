@@ -28,6 +28,11 @@ interface ProcessTripPositionPayload {
   readonly longitude: number;
 }
 
+interface TripStartLocationPayload {
+  readonly latitude: number;
+  readonly longitude: number;
+}
+
 interface TripUserUserEntity {
   readonly id: string;
   readonly name: string;
@@ -149,6 +154,7 @@ export type {
   TripRouteEntity,
   TripRouteInstitutionEntity,
   TripShift,
+  TripStartLocationPayload,
   TripStatusEntity,
   TripUserEntity,
   TripUserUserEntity,

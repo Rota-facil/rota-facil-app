@@ -1,11 +1,14 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
+import { getErrorMessage } from "@/errors/getErrorMessage";
 import { useAuth } from "@/hooks/useAuth";
 import { useDriver } from "@/hooks/useDriver";
+import { useProfileImage } from "@/hooks/useProfileImage";
 import { useUser } from "@/hooks/useUser";
 import { DestructiveConfirmation } from "@/presentation/shared/components/molecules/destructiveConfirmation";
 import { ProfileActionItem } from "@/presentation/shared/components/molecules/profileActionItem";
 import { ProfileTemplate } from "@/presentation/shared/components/templates/profileTemplate";
+import { useUploadFilePicker } from "@/presentation/shared/hooks/useUploadFilePicker";
 import { formatCpf } from "@/presentation/shared/utils/cpf";
 
 const deleteConfirmationText = "excluir minha conta";
@@ -14,14 +17,39 @@ function DriverProfileScreen() {
   const { logout, isLoading: isLoggingOut } = useAuth();
   const { driver, isLoading, error, loadDriver } = useDriver();
   const { error: accountError, deleteAccount } = useUser();
+  const {
+    image,
+    error: profileImageLoadError,
+    isUploading: isProfileImageUploading,
+    loadImage,
+    uploadError: profileImageError,
+    uploadImage,
+  } = useProfileImage();
+  const { pickProfileImage } = useUploadFilePicker();
   const [isDeleteConfirmationVisible, setDeleteConfirmationVisible] = useState(false);
   const [isDeletingAccount, setDeletingAccount] = useState(false);
+  const [profileImageSelectionError, setProfileImageSelectionError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       loadDriver();
-    }, [loadDriver]),
+      void loadImage();
+    }, [loadDriver, loadImage]),
   );
+
+  const handleChangeProfileImage = useCallback(async () => {
+    setProfileImageSelectionError(null);
+
+    try {
+      const selectedFile = await pickProfileImage();
+
+      if (!selectedFile) return;
+
+      await uploadImage(selectedFile);
+    } catch (cause: unknown) {
+      setProfileImageSelectionError(getErrorMessage(cause, "Não foi possível selecionar a foto."));
+    }
+  }, [pickProfileImage, uploadImage]);
 
   const handleDeleteAccount = async () => {
     setDeletingAccount(true);
@@ -49,6 +77,11 @@ function DriverProfileScreen() {
           !isLoading && !driver ? "Nenhum dado de motorista foi encontrado." : undefined
         }
         footer="Rota Fácil · Motorista"
+        profileImageUrl={image?.url}
+        onChangeProfileImage={() => void handleChangeProfileImage()}
+        isUploadingProfileImage={isProfileImageUploading}
+        profileImageError={profileImageSelectionError ?? profileImageError ?? profileImageLoadError}
+        onProfileImageError={() => void loadImage()}
         metrics={
           driver
             ? [
@@ -90,7 +123,7 @@ function DriverProfileScreen() {
                 },
                 {
                   label: "Ônibus",
-                  value: driver.bus.plate,
+                  value: driver.bus?.plate ?? "Não associado",
                   icon: "directions-bus",
                 },
               ]
@@ -106,6 +139,12 @@ function DriverProfileScreen() {
                   subtitle="Consulte o veículo associado ao seu perfil"
                   icon="directions-bus"
                   onPress={() => router.navigate("/(private)/driver/profile/bus")}
+                />
+                <ProfileActionItem
+                  title="Documentos"
+                  subtitle="Envie e acompanhe a validação dos seus documentos"
+                  icon="description"
+                  onPress={() => router.push("/(private)/documents")}
                 />
                 <ProfileActionItem
                   title="Sair da conta"

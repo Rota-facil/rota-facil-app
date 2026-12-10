@@ -10,6 +10,7 @@ import type {
   LocationPermissionState,
   LocationTrackingState,
 } from "@/core/entity/userLocationEntity";
+import { DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE } from "@/core/service/documentEligibility";
 import { LocationPermissionService } from "@/core/service/locationPermissionService";
 import { LocationTrackingService } from "@/core/service/locationTrackingService";
 import { TripService } from "@/core/service/tripService";
@@ -17,18 +18,22 @@ import { BackgroundError } from "@/errors/errors";
 import { getErrorMessage } from "@/errors/getErrorMessage";
 import { handleError } from "@/errors/handleError";
 
+interface LocationTrackingPreparationResult {
+  readonly canStartTrip: boolean;
+  readonly shouldStopTrackingOnFailure: boolean;
+}
+
 /**
  * Hook responsável por adaptar as operações de viagem do motorista para a UI.
  * Expõe início, cancelamento, envio síncrono de posição, listagem de estudantes
  * e avaliação de estudante sem acoplar a apresentação aos contratos HTTP.
  * O agendamento periódico da localização fica sob responsabilidade da tela.
  */
-interface LocationTrackingPreparationResult {
-  readonly canStartTrip: boolean;
-  readonly shouldStopTrackingOnFailure: boolean;
+interface UseDriverTripsOptions {
+  readonly canPerformSensitiveActions?: boolean;
 }
 
-function useDriverTrips() {
+function useDriverTrips(options: UseDriverTripsOptions = {}) {
   const [trip, setTrip] = useState<TripEntity | null>(null);
   const [students, setStudents] = useState<SimpleTripUserEntity[]>([]);
   const [evaluation, setEvaluation] = useState<EvaluationEntity | null>(null);
@@ -38,6 +43,36 @@ function useDriverTrips() {
   const [initTripError, setInitTripError] = useState<string | null>(null);
   const [cancelTripError, setCancelTripError] = useState<string | null>(null);
   const [evaluateStudentError, setEvaluateStudentError] = useState<string | null>(null);
+
+  const getTripStartLocation = useCallback(async () => {
+    const permissionState = await LocationPermissionService.requestTripStartPermission();
+    const permissionMessage = getLocationPermissionStartMessage(permissionState);
+
+    if (permissionMessage) {
+      throw new Error(permissionMessage);
+    }
+
+    return LocationTrackingService.getCurrentLocation();
+  }, []);
+
+  const startLocationTrackingAfterTripStart = useCallback(async () => {
+    try {
+      const trackingState = await LocationTrackingService.start();
+      const trackingMessage = getLocationTrackingStartMessage(trackingState);
+
+      if (trackingMessage) {
+        setInitTripError(trackingMessage);
+      }
+    } catch (e: unknown) {
+      const message = getErrorMessage(
+        e,
+        "Não foi possível iniciar o rastreamento de localização da viagem.",
+      );
+
+      setInitTripError(message);
+      handleError(new BackgroundError(message));
+    }
+  }, []);
 
   const prepareLocationTracking =
     useCallback(async (): Promise<LocationTrackingPreparationResult> => {
@@ -66,28 +101,28 @@ function useDriverTrips() {
 
   const initTrip = useCallback(
     async (tripId: string) => {
-      let trackingPreparation: LocationTrackingPreparationResult | null = null;
-
       setIsLoading(true);
       setError(null);
       setInitTripError(null);
 
+      if (options.canPerformSensitiveActions === false) {
+        setError(DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE);
+        setInitTripError(DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE);
+        setIsLoading(false);
+        return null;
+      }
+
       try {
-        trackingPreparation = await prepareLocationTracking();
-
-        if (!trackingPreparation.canStartTrip) {
-          return null;
-        }
-
-        const data = await TripService.initTrip(tripId);
+        const location = await getTripStartLocation();
+        const data = await TripService.initTrip(tripId, {
+          latitude: location.latitude,
+          longitude: location.longitude,
+        });
         setTrip(data);
+        await startLocationTrackingAfterTripStart();
 
         return data;
       } catch (e: unknown) {
-        if (trackingPreparation?.shouldStopTrackingOnFailure) {
-          await stopLocationTrackingAfterFailedTripStart();
-        }
-
         const message = getErrorMessage(e, "Não foi possível iniciar a viagem.");
 
         setError(message);
@@ -98,7 +133,7 @@ function useDriverTrips() {
         setIsLoading(false);
       }
     },
-    [prepareLocationTracking],
+    [getTripStartLocation, options.canPerformSensitiveActions, startLocationTrackingAfterTripStart],
   );
 
   const initTripReturn = useCallback(
@@ -109,6 +144,13 @@ function useDriverTrips() {
       setError(null);
       setInitTripError(null);
 
+      if (options.canPerformSensitiveActions === false) {
+        setError(DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE);
+        setInitTripError(DOCUMENT_ELIGIBILITY_BLOCKED_MESSAGE);
+        setIsLoading(false);
+        return null;
+      }
+
       try {
         trackingPreparation = await prepareLocationTracking();
 
@@ -118,6 +160,7 @@ function useDriverTrips() {
 
         const data = await TripService.initTripReturn(tripId);
         setTrip(data);
+        await startLocationTrackingAfterTripStart();
 
         return data;
       } catch (e: unknown) {
@@ -135,7 +178,11 @@ function useDriverTrips() {
         setIsLoading(false);
       }
     },
-    [prepareLocationTracking],
+    [
+      options.canPerformSensitiveActions,
+      prepareLocationTracking,
+      startLocationTrackingAfterTripStart,
+    ],
   );
   const cancelTrip = useCallback(async (tripId: string, payload: CancelTripPayload) => {
     setIsLoading(true);

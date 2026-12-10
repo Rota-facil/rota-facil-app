@@ -59,7 +59,7 @@ function DriverBusScreen() {
             </View>
           </View>
 
-          {driver && (
+          {driver?.bus && (
             <View className="mt-7 rounded-[28px] bg-white/20 p-5">
               <View className="flex-row items-center">
                 <View className="h-14 w-14 items-center justify-center rounded-2xl bg-white">
@@ -88,7 +88,7 @@ function DriverBusScreen() {
 
               <Text className="mt-2 text-[#7F1D1D]">{error}</Text>
             </View>
-          ) : driver ? (
+          ) : driver?.bus ? (
             <View className="rounded-3xl bg-white p-6 shadow-sm shadow-blue-100">
               <View className="flex-row items-center justify-between">
                 <View>
@@ -149,7 +149,7 @@ function DriverBusScreen() {
                 </View>
               </View>
             </View>
-          ) : (
+          ) : driver ? (
             <View className="rounded-3xl bg-white p-6 shadow-sm shadow-blue-100">
               <View className="h-14 w-14 items-center justify-center rounded-full bg-[#FEF3C7]">
                 <MaterialIcons name="directions-bus" size={28} color={colors.accentGlow} />
@@ -158,10 +158,10 @@ function DriverBusScreen() {
               <Text className="mt-5 font-bold text-[#051223] text-xl">Ônibus indisponível</Text>
 
               <Text className="mt-2 text-[#5E6A7A] leading-5">
-                Não foi possível identificar os dados completos do motorista autenticado.
+                Este motorista ainda não possui um veículo associado.
               </Text>
             </View>
-          )}
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>

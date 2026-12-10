@@ -17,7 +17,10 @@ const notificationIcons: Record<
   TRIP_STARTED: "location-on",
   TRIP_FINISHED: "check-circle-outline",
   TRIP_CANCELLED: "error-outline",
-  STUDENT_CHECKIN: "how-to-reg",
+  STUDENT_JOINED_TRIP: "person-add",
+  STUDENT_LEFT_TRIP: "person-remove",
+  BOARD_POINT_ARRIVAL: "location-on",
+  INSTITUTION_ARRIVAL: "school",
 };
 
 const notificationVisuals: Record<
@@ -47,11 +50,29 @@ const notificationVisuals: Record<
     iconBackground: "#FFF1F2",
     label: "Viagem cancelada",
   },
-  STUDENT_CHECKIN: {
-    accent: "#B45309",
+  STUDENT_JOINED_TRIP: {
+    accent: "#2563EB",
     background: "#FFFFFF",
-    iconBackground: "#FFF7E8",
-    label: "Check-in",
+    iconBackground: "#EFF6FF",
+    label: "Aluno entrou",
+  },
+  STUDENT_LEFT_TRIP: {
+    accent: "#C2410C",
+    background: "#FFFFFF",
+    iconBackground: "#FFF7ED",
+    label: "Aluno saiu",
+  },
+  BOARD_POINT_ARRIVAL: {
+    accent: "#0F766E",
+    background: "#FFFFFF",
+    iconBackground: "#F0FDFA",
+    label: "Chegada ao ponto",
+  },
+  INSTITUTION_ARRIVAL: {
+    accent: "#7C3AED",
+    background: "#FFFFFF",
+    iconBackground: "#F5F3FF",
+    label: "Chegada à instituição",
   },
 };
 

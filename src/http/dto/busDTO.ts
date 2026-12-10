@@ -5,7 +5,7 @@ interface BusDriverResponseDTO {
   id: string;
   name: string;
   email: string;
-  role: BusDriverRoleDTO;
+  role?: BusDriverRoleDTO;
 }
 
 interface BusResponseDTO {
@@ -16,6 +16,8 @@ interface BusResponseDTO {
   createdAt: string;
   driver: BusDriverResponseDTO;
   status: BusStatusDTO;
+  vehicleType?: string;
+  active?: boolean;
 }
 
 export type { BusDriverResponseDTO, BusResponseDTO, BusStatusDTO };

@@ -1,0 +1,26 @@
+name: E2E Tests
+
+on:
+  pull_request_labeled:
+    labels: [run-e2e]
+
+jobs:
+  build_android:
+    name: Build Android for E2E
+    type: build
+    params:
+      platform: android
+      profile: e2e-test
+
+  test_android:
+    name: Run Maestro tests (Android)
+    needs: [build_android]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      flow_path:
+        - '.maestro/flows/smoke.yaml'
+        - '.maestro/flows/onboarding-navigation.yaml'
+        - '.maestro/flows/auth-validation.yaml'
+        - '.maestro/flows/auth-registration-navigation.yaml'
+        - '.maestro/flows/authenticated-primary-navigation.yaml'

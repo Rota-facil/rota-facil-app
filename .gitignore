@@ -4,6 +4,8 @@
 node_modules/
 .coverage
 coverage
+.stryker-tmp/
+reports/mutation/
 
 # Expo
 .expo/

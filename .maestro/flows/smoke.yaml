@@ -1,0 +1,8 @@
+appId: com.rotafacil.app
+
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Rota Fácil"
+- tapOn: "Pular"
+- assertVisible: "Bem vindo de volta"

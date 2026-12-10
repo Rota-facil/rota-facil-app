@@ -18,6 +18,11 @@
     "test": "jest --coverage",
     "test-ui-debug": "jest --ci --coverage=false",
     "test:unit": "bun run test-logic",
+    "mutation:quick": "stryker run stryker.quick.config.js",
+    "mutation:hooks": "stryker run stryker.hooks.config.js",
+    "mutation:full": "stryker run stryker.config.js",
+    "mutation:report": "bun run mutation:full",
+    "e2e:smoke": "maestro test .maestro/flows/smoke.yaml",
     "updateSnapshots": "jest -u --coverage=false"
   },
   "engines": {
@@ -80,6 +85,8 @@
     "@biomejs/biome": "^2.4.15",
     "@commitlint/cli": "^21.0.1",
     "@commitlint/config-conventional": "^21.0.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/jest-runner": "10.1.1",
     "@testing-library/react-native": "^14.0.1",
     "@types/jest": "29.5.14",
     "@types/react": "~19.1.0",

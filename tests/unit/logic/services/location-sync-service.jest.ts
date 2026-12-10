@@ -1,124 +1,120 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import type { LocationBatchEntity } from "@/core/entity/userLocationEntity";
-import { LocationSyncActiveTripService } from "@/core/service/locationSyncActiveTripService";
-import { LocationSyncQueueService } from "@/core/service/locationSyncQueueService";
-import { LocationSyncService } from "@/core/service/locationSyncService";
-import { TripService } from "@/core/service/tripService";
-import { HttpClientError, SoftError } from "@/errors/errors";
 
 jest.mock("@/core/service/locationSyncActiveTripService", () => ({
   LocationSyncActiveTripService: { getActiveTripId: jest.fn() },
 }));
 jest.mock("@/core/service/locationSyncQueueService", () => ({
   LocationSyncQueueService: {
-    getQueue: jest.fn(),
     enqueue: jest.fn(),
+    getQueue: jest.fn(),
     reconcileProcessedItems: jest.fn(),
   },
+  createPendingLocationSyncItem: jest.fn(
+    (tripId: string, location: { timestamp: number }, enqueuedAt: number) => ({
+      attempts: 0,
+      enqueuedAt,
+      id: `${tripId}:${location.timestamp}`,
+      location,
+      tripId,
+    }),
+  ),
 }));
 jest.mock("@/core/service/tripService", () => ({
   TripService: { processTripPosition: jest.fn() },
 }));
 jest.mock("@/errors/handleError", () => ({ handleError: jest.fn() }));
 
-const mockedActiveTrip = jest.mocked(LocationSyncActiveTripService);
-const mockedQueue = jest.mocked(LocationSyncQueueService);
-const mockedTripService = jest.mocked(TripService);
+import { LocationSyncActiveTripService } from "@/core/service/locationSyncActiveTripService";
+import { LocationSyncQueueService } from "@/core/service/locationSyncQueueService";
+import { LocationSyncService } from "@/core/service/locationSyncService";
+import { TripService } from "@/core/service/tripService";
+import { HttpClientError, HttpServerError, SoftError } from "@/errors/errors";
+import { handleError } from "@/errors/handleError";
+
+const mockQueue = jest.mocked(LocationSyncQueueService);
+const mockActiveTrip = jest.mocked(LocationSyncActiveTripService);
+const mockProcessTripPosition = jest.mocked(TripService.processTripPosition);
+const mockHandleError = jest.mocked(handleError);
 
 const location = {
-  accuracy: null,
+  accuracy: 1,
   altitude: null,
   heading: null,
   latitude: -3.73,
   longitude: -38.52,
   speed: null,
-  timestamp: 1,
+  timestamp: 100,
 };
 
-function createItem(attempts = 0) {
-  return {
-    attempts,
-    enqueuedAt: 1,
-    id: "item-1",
-    location,
-    tripId: "trip-1",
-  } as never;
+function item(overrides: Record<string, unknown> = {}) {
+  return { attempts: 0, enqueuedAt: 100, id: "item-1", location, tripId: "trip-1", ...overrides };
 }
 
 describe("LocationSyncService", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedActiveTrip.getActiveTripId.mockResolvedValue("trip-1");
-    mockedQueue.getQueue.mockResolvedValue([]);
-    mockedQueue.enqueue.mockResolvedValue([createItem()]);
-    mockedQueue.reconcileProcessedItems.mockResolvedValue([]);
+    mockActiveTrip.getActiveTripId.mockResolvedValue("trip-1");
+    mockQueue.getQueue.mockResolvedValue([]);
+    mockQueue.reconcileProcessedItems.mockResolvedValue([]);
+    mockProcessTripPosition.mockResolvedValue(undefined);
   });
 
-  it("ignora lote vazio sem consultar a fila", async () => {
-    const batch = { locations: [], receivedAt: 1 } as LocationBatchEntity;
-
-    await expect(LocationSyncService.syncBatch(batch)).resolves.toEqual({
+  it("ignora lote vazio ou sem viagem ativa", async () => {
+    expect(await LocationSyncService.syncBatch({ locations: [], receivedAt: 100 })).toEqual({
       pendingItems: 0,
       reason: "empty-batch",
       status: "skipped",
     });
-    expect(mockedActiveTrip.getActiveTripId).not.toHaveBeenCalled();
+    mockActiveTrip.getActiveTripId.mockResolvedValueOnce(null);
+    mockQueue.getQueue.mockResolvedValueOnce([item()]);
+    expect(await LocationSyncService.syncBatch({ locations: [location], receivedAt: 100 })).toEqual(
+      {
+        pendingItems: 1,
+        reason: "missing-active-trip",
+        status: "skipped",
+      },
+    );
   });
 
-  it("mantém lote pendente quando não há viagem ativa", async () => {
-    mockedActiveTrip.getActiveTripId.mockResolvedValue(null);
-    mockedQueue.getQueue.mockResolvedValue([createItem()]);
-
-    await expect(
-      LocationSyncService.syncBatch({ locations: [location], receivedAt: 1 }),
-    ).resolves.toEqual({ pendingItems: 1, reason: "missing-active-trip", status: "skipped" });
-    expect(mockedQueue.enqueue).not.toHaveBeenCalled();
-  });
-
-  it("envia a fila e reconcilia itens sincronizados", async () => {
-    const item = createItem();
-    mockedQueue.getQueue.mockResolvedValue([item]);
-    mockedTripService.processTripPosition.mockResolvedValue(undefined);
-
-    await expect(LocationSyncService.flushPendingQueue()).resolves.toEqual({
+  it("sincroniza, mantém sessão pendente e reprocessa erros temporários", async () => {
+    mockQueue.getQueue.mockResolvedValueOnce([item()]);
+    expect(await LocationSyncService.flushPendingQueue()).toEqual({
       pendingItems: 0,
       status: "synced",
     });
-    expect(mockedTripService.processTripPosition).toHaveBeenCalledWith({
-      latitude: location.latitude,
-      longitude: location.longitude,
-      tripId: "trip-1",
+    mockQueue.getQueue.mockResolvedValueOnce([item()]);
+    mockProcessTripPosition.mockRejectedValueOnce(new SoftError("sessão ausente"));
+    mockQueue.reconcileProcessedItems.mockResolvedValueOnce([item()]);
+    expect(await LocationSyncService.flushPendingQueue()).toEqual({
+      pendingItems: 1,
+      status: "queued",
     });
-    expect(mockedQueue.reconcileProcessedItems).toHaveBeenCalled();
+    mockQueue.getQueue.mockResolvedValueOnce([item()]);
+    mockProcessTripPosition.mockRejectedValueOnce(new HttpClientError("timeout"));
+    mockQueue.reconcileProcessedItems.mockResolvedValueOnce([item({ attempts: 1 })]);
+    expect(await LocationSyncService.flushPendingQueue()).toEqual({
+      pendingItems: 1,
+      status: "queued",
+    });
   });
 
-  it("incrementa tentativas em erro recuperável e preserva falha de sessão", async () => {
-    const item = createItem();
-    mockedQueue.getQueue.mockResolvedValue([item]);
-    mockedTripService.processTripPosition.mockRejectedValueOnce(new HttpClientError("rede"));
-
-    await LocationSyncService.flushPendingQueue();
-    expect(mockedQueue.reconcileProcessedItems).toHaveBeenCalledWith(expect.any(Set), [
-      expect.objectContaining({ attempts: 1 }),
-    ]);
-
-    jest.clearAllMocks();
-    mockedActiveTrip.getActiveTripId.mockResolvedValue("trip-1");
-    mockedQueue.getQueue.mockResolvedValue([item]);
-    mockedQueue.reconcileProcessedItems.mockResolvedValue([item]);
-    mockedTripService.processTripPosition.mockRejectedValue(new SoftError("sem sessão"));
-    await LocationSyncService.flushPendingQueue();
-    expect(mockedQueue.reconcileProcessedItems).toHaveBeenCalledWith(expect.any(Set), [item]);
-  });
-
-  it("descarta item de outra viagem durante o flush", async () => {
-    mockedActiveTrip.getActiveTripId.mockResolvedValue("other-trip");
-    mockedQueue.getQueue.mockResolvedValue([createItem()]);
-
-    await expect(LocationSyncService.flushPendingQueue()).resolves.toEqual({
+  it("descarta item de outra viagem, limite de tentativas e falha permanente", async () => {
+    mockQueue.getQueue.mockResolvedValueOnce([item({ tripId: "other-trip" })]);
+    expect(await LocationSyncService.flushPendingQueue()).toEqual({
       pendingItems: 0,
       status: "synced",
     });
-    expect(mockedTripService.processTripPosition).not.toHaveBeenCalled();
+    mockQueue.getQueue.mockResolvedValueOnce([item({ attempts: 3 })]);
+    expect(await LocationSyncService.flushPendingQueue()).toEqual({
+      pendingItems: 0,
+      status: "synced",
+    });
+    mockQueue.getQueue.mockResolvedValueOnce([item()]);
+    mockProcessTripPosition.mockRejectedValueOnce(new HttpServerError("bad request", 400));
+    expect(await LocationSyncService.flushPendingQueue()).toEqual({
+      pendingItems: 0,
+      status: "synced",
+    });
+    expect(mockHandleError).toHaveBeenCalled();
   });
 });

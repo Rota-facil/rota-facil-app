@@ -51,6 +51,8 @@ describe("useNotifications", () => {
     mockedGetMyNotifications.mockResolvedValue(page);
     const { result } = await renderHook(() => useNotifications());
 
+    expect(result.current.isLoading).toBe(false);
+
     await act(async () => {
       await result.current.loadNotifications({ page: 0, size: 3 });
     });
@@ -60,6 +62,29 @@ describe("useNotifications", () => {
     expect(result.current.notificationsPage).toEqual(page.page);
     expect(result.current.error).toBeNull();
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it("limpa o erro antes de iniciar uma nova consulta", async () => {
+    const error = new HttpServerError("Falha ao carregar notificações", 503);
+    mockedGetMyNotifications.mockRejectedValueOnce(error).mockResolvedValueOnce(page);
+    const { result } = await renderHook(() => useNotifications());
+
+    await act(async () => {
+      await result.current.loadNotifications();
+    });
+    expect(result.current.error).toBe("Falha ao carregar notificações");
+
+    let request: Promise<NotificationPageResultEntity | null> | undefined;
+    await act(async () => {
+      request = result.current.loadNotifications();
+    });
+
+    expect(result.current.error).toBeNull();
+
+    await act(async () => {
+      await request;
+    });
+    expect(result.current.error).toBeNull();
   });
 
   it("mantém loading enquanto a consulta está pendente", async () => {
@@ -103,13 +128,30 @@ describe("useNotifications", () => {
     expect(mockedHandleError).toHaveBeenCalledWith(error);
   });
 
-  it("limpa as notificações carregadas sem nova chamada HTTP", async () => {
-    mockedGetMyNotifications.mockResolvedValue(page);
+  it("usa mensagem padrão quando a falha não possui mensagem textual", async () => {
+    mockedGetMyNotifications.mockRejectedValue({ status: 503 });
     const { result } = await renderHook(() => useNotifications());
 
     await act(async () => {
       await result.current.loadNotifications();
     });
+
+    expect(result.current.error).toBe("Não foi possível carregar as notificações.");
+  });
+
+  it("limpa as notificações e o erro sem nova chamada HTTP", async () => {
+    mockedGetMyNotifications
+      .mockResolvedValueOnce(page)
+      .mockRejectedValueOnce(new HttpServerError("Falha temporária", 503));
+    const { result } = await renderHook(() => useNotifications());
+
+    await act(async () => {
+      await result.current.loadNotifications();
+    });
+    await act(async () => {
+      await result.current.loadNotifications();
+    });
+    expect(result.current.error).toBe("Falha temporária");
 
     await act(async () => {
       result.current.clearNotifications();
@@ -118,6 +160,6 @@ describe("useNotifications", () => {
     expect(result.current.notifications).toEqual([]);
     expect(result.current.notificationsPage).toBeNull();
     expect(result.current.error).toBeNull();
-    expect(mockedGetMyNotifications).toHaveBeenCalledTimes(1);
+    expect(mockedGetMyNotifications).toHaveBeenCalledTimes(2);
   });
 });

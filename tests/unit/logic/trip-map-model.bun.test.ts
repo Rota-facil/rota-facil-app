@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import type { TripEntity } from "@/core/entity/tripEntity";
 import {
   buildTripMapViewModel,
+  formatTripTime,
+  getTripTimeLabel,
   hasValidCoordinate,
   mergeTripRouteFallback,
   selectTripForMap,
@@ -122,5 +124,89 @@ describe("modelo do mapa da viagem", () => {
     });
 
     expect(mergeTripRouteFallback(detailTrip, listTrip).route).toEqual(listTrip.route);
+  });
+
+  it("cobre retorno, foco de rota, câmera e ausência de dados geográficos", () => {
+    const returnTrip = createTrip({
+      latitude: 0,
+      longitude: 0,
+      bus: { ...createTrip().bus, plate: "" },
+      tripStatus: [{ ...createTrip().tripStatus[0], progress: "RETURN_STARTED" }],
+    });
+    const viewModel = buildTripMapViewModel({ trip: returnTrip, selectionSource: "active" });
+
+    expect(viewModel.routeFocus).toEqual({ label: "Retorno para", value: "Praça Central" });
+    expect(getTripTimeLabel(returnTrip)).toBe("12:00 - 13:00");
+    expect(viewModel.camera).not.toBeNull();
+    expect(viewModel.busCoordinate).toBeNull();
+    expect(viewModel.hasBusLocation).toBe(false);
+    expect(viewModel.points.some((point) => point.kind === "bus")).toBe(false);
+  });
+
+  it("seleciona foco final ou institucional e normaliza horários ausentes", () => {
+    const finishedTrip = createTrip({
+      tripStatus: [{ ...createTrip().tripStatus[0], progress: "RETURN_FINISHED" }],
+    });
+    expect(
+      buildTripMapViewModel({ trip: finishedTrip, selectionSource: "linked" }).routeFocus,
+    ).toEqual({
+      label: "Destino final",
+      value: "Praça Central",
+    });
+
+    const institutionTrip = createTrip({
+      tripStatus: [{ ...createTrip().tripStatus[0], progress: "INSTITUTION_ARRIVAL" }],
+      route: { ...createTrip().route, boardPoints: [] },
+    });
+    expect(
+      buildTripMapViewModel({ trip: institutionTrip, selectionSource: "linked" }).routeFocus,
+    ).toEqual({
+      label: "Instituição",
+      value: "Escola Central",
+    });
+    expect(formatTripTime("" as string)).toBe("Não informado");
+    expect(formatTripTime("indefinido")).toBe("indefinido");
+    const waitingReturnTrip = createTrip({
+      tripStatus: [{ ...createTrip().tripStatus[0], progress: "STARTED_FINISHED" }],
+    });
+    expect(selectTripForMap([waitingReturnTrip], null)?.source).toBe("active");
+    expect(selectTripForMap([finishedTrip], null)?.source).toBe("linked");
+  });
+
+  it("calcula níveis de zoom para extensões geográficas e ignora pontos inválidos", () => {
+    for (const [delta, zoom] of [
+      [2, 8],
+      [0.5, 10],
+      [0.1, 12],
+      [0.03, 13],
+      [0.01, 15],
+    ] as const) {
+      const trip = createTrip({
+        latitude: 0,
+        longitude: 0,
+        route: {
+          ...createTrip().route,
+          boardPoints: [{ ...createTrip().route.boardPoints[0], latitude: 1, longitude: 1 }],
+          institutions: [
+            { ...createTrip().route.institutions[0], latitude: 1 + delta, longitude: 1 },
+          ],
+        },
+      });
+      expect(buildTripMapViewModel({ selectionSource: "linked", trip }).camera?.zoom).toBe(zoom);
+    }
+
+    const invalidTrip = createTrip({
+      latitude: Number.NaN,
+      longitude: Number.POSITIVE_INFINITY,
+      route: {
+        ...createTrip().route,
+        boardPoints: [{ ...createTrip().route.boardPoints[0], latitude: 91, longitude: 181 }],
+        institutions: [],
+      },
+    });
+    const viewModel = buildTripMapViewModel({ selectionSource: "linked", trip: invalidTrip });
+    expect(viewModel.camera).toBeNull();
+    expect(viewModel.points).toEqual([]);
+    expect(viewModel.hasGeographicData).toBe(false);
   });
 });

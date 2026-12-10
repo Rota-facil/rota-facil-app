@@ -73,11 +73,11 @@ function DocumentEligibilityProvider({ children }: Props) {
       user,
       document,
       isEligible: Boolean(user && document?.validationStatus === "APPROVED"),
-      isLoading: isLoading || Boolean(session && !user && !error),
+      isLoading: isLoading || Boolean(session && !isDocumentsRoute && !user && !error),
       error,
       loadEligibility,
     }),
-    [document, error, isLoading, loadEligibility, session, user],
+    [document, error, isDocumentsRoute, isLoading, loadEligibility, session, user],
   );
 
   return (

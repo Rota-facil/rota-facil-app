@@ -93,7 +93,36 @@ describe("useTripMap", () => {
 
     expect(result.current.viewModel?.selectionSource).toBe("last-accessed");
     expect(mockedStorage.save).not.toHaveBeenCalled();
+    expect(mockedRouting.calculateRoute).toHaveBeenCalledTimes(1);
     unmount();
+  });
+
+  it("atualiza a posição em polling e tolera falha de atualização em segundo plano", async () => {
+    jest.useFakeTimers();
+    const trip = createTrip("trip-1");
+    mockedTripService.getMyTrips.mockResolvedValue([trip]);
+    mockedTripService.getTrip.mockResolvedValueOnce(trip).mockResolvedValue({
+      ...trip,
+      latitude: -3.75,
+      longitude: -38.55,
+    });
+    const { result, unmount } = await renderHook(() => useTripMap());
+
+    await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(result.current.viewModel?.trip.latitude).toBe(-3.75));
+
+    mockedTripService.getTrip.mockRejectedValueOnce(new Error("Falha no polling"));
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+      await Promise.resolve();
+    });
+    expect(result.current.error).toBeNull();
+    unmount();
+    jest.useRealTimers();
   });
 
   it("expõe erro sem perder o estado carregado quando a API falha", async () => {
